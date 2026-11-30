@@ -22,10 +22,10 @@
     MAX_PLAYERS: 18,
     END_THRESHOLDS: [200, 300],
     TURN_SECONDS: [30, 45],
-    AFTER_DRAW_SECONDS: 5, // window to call Lakdi right after drawing
+    AFTER_DRAW_SECONDS: 10, // window to call Lakdi right after drawing
     AWAY_SECONDS: 6, // turn length for a disconnected player before auto-play
     NEXT_ROUND_SECONDS: 20, // online: next round starts after this even if not everyone pressed Continue
-    CUT_WINDOW_SECONDS: 5, // after Lakdi is called, others have this long to cut or pass
+    CUT_WINDOW_SECONDS: 10, // after Lakdi is called, others have this long to cut or pass
     WRONG_CUT_PENALTY: 50, // cutting with a higher total than the caller
   });
 
