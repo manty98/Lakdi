@@ -795,8 +795,8 @@ button.chip:hover { color: var(--ink); }
     <p>Throwing a pair or three of a kind shrinks your hand, since you only draw one card back.</p>
     <h3>Calling Lakdi</h3>
     <ul>
-      <li>From your second turn of the round, call Lakdi at the start of your turn, or right after you draw.</li>
-      <li>Everyone else sees your hand and has 5 seconds to cut or pass.</li>
+      <li>From your second turn of the round, call Lakdi at the start of your turn, or right after you draw (you get 10 seconds to decide before your turn ends).</li>
+      <li>Everyone else sees your hand and has 10 seconds to cut or pass.</li>
       <li>Nobody cuts: you score 0 and everyone else adds their total.</li>
       <li>Cut: anyone with the same or a lower total can press Cut. The first of them after you in turn order scores 0, you get 50 points, and everyone else adds their total.</li>
       <li>A wrong cut (pressing Cut with a higher total) costs 50 points. If you could have cut but didn't, you just add your total.</li>
@@ -1784,7 +1784,7 @@ button.chip:hover { color: var(--ink); }
     $('aLakdi').classList.toggle('armed', armed);
     $('aLakdi').innerHTML = armed ? `Confirm: show ${g.handTotal}` : 'Call Lakdi <kbd>L</kbd>';
     $('aLakdi').title = canLakdi
-      ? 'Show your hand. Others get 5 seconds to cut. If someone cuts you, you get 50 points.'
+      ? `Show your hand. Others get ${L.RULES.CUT_WINDOW_SECONDS} seconds to cut. If someone cuts you, you get 50 points.`
       : t && t.turn.firstTurn
         ? 'Available from your second turn'
         : 'Call Lakdi at the start of your turn, or right after you draw';

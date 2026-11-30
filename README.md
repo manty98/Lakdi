@@ -13,8 +13,8 @@ Playing against the computer runs entirely in the browser, so it works even when
 - Card values: A = 1, 2–10 = face value, J = 11, Q = 12, K = 13.
 - **Your turn:** first discard one card, or two or three cards of the same rank (no sequences). Then draw exactly one card, from the closed deck or the previous discard (the top of the discard pile). The cards you just threw can't be drawn back.
 - **On the table:** three lanes, Your discard, Previous discard (with the cards underneath shown small) and Closed deck. Tap a lane to act on it.
-- **Lakdi:** call it at the start of your turn (before discarding) or right after drawing. Not allowed on your first turn of a round.
-- **Cut window:** when Lakdi is called, everyone else sees the caller's hand and has 5 seconds to press Cut or Pass. The window closes early once everyone has answered. Computer players and disconnected players answer for themselves.
+- **Lakdi:** call it at the start of your turn (before discarding) or right after drawing; after drawing you have 10 seconds to call it or end your turn. Not allowed on your first turn of a round.
+- **Cut window:** when Lakdi is called, everyone else sees the caller's hand and has 10 seconds to press Cut or Pass. The window closes early once everyone has answered. Computer players and disconnected players answer for themselves.
 - **Nobody cuts:** the caller scores 0 and everyone else adds their hand total.
 - **Cut:** anyone with an equal or lower total can cut. The first of them after the caller (in turn order) scores 0, the caller gets a flat 50 points, and everyone else adds their total.
 - **Wrong cut:** cutting with a higher total than the caller costs a flat 50 points. Not cutting when you could have just means you add your hand total.
