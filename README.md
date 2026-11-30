@@ -11,10 +11,11 @@ Playing against the computer runs entirely in the browser, so it works even when
 
 - 1 standard deck per 6 players (2–6 players: 1 deck, 7–12: 2 decks, 13–18: 3 decks). Everyone is dealt 3 cards and one card starts the discard pile.
 - Card values: A = 1, 2–10 = face value, J = 11, Q = 12, K = 13.
-- **Your turn:** first discard one card, or two or three cards of the same rank (no sequences). Then draw exactly one card, from the stock or the top of the discard pile. The cards you just threw can't be drawn back.
+- **Your turn:** first discard one card, or two or three cards of the same rank (no sequences). Then draw exactly one card, from the closed deck or the previous discard (the top of the discard pile). The cards you just threw can't be drawn back.
+- **On the table:** three lanes, Your discard, Previous discard (with the cards underneath shown small) and Closed deck. Tap a lane to act on it.
 - **Lakdi:** call it at the start of your turn (before discarding) or right after drawing. Not allowed on your first turn of a round.
 - **Showdown:** everyone reveals. If the caller has the lowest total, the caller scores 0 and everyone else adds their hand total.
-- **Cut:** if a player has an equal or lower total than the caller, they cut. The first such player after the caller (in turn order) scores 0, the caller scores their total + 50, everyone else adds their total.
+- **Cut:** if a player has an equal or lower total than the caller, they cut. The first such player after the caller (in turn order) scores 0, the caller gets a flat 50 points, everyone else adds their total.
 - **Reshuffle:** when the stock runs out, the discard pile except its top card is shuffled into a new stock.
 - **Timer:** 30 or 45 seconds per turn. On timeout the highest card is discarded and a card is drawn from the stock.
 - The game ends when someone reaches 200 or 300 points. Lowest score wins.

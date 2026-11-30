@@ -272,32 +272,56 @@ button.chip:hover { color: var(--ink); }
 .seats.dense .seat .av { width: 34px; height: 34px; font-size: 14px; }
 .seats.dense .seat .backs { display: none; }
 .center {
-  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
-  display: flex; align-items: flex-end; gap: clamp(14px, 2.6vw, 30px); z-index: 2;
+  position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%) scale(var(--fit, 1));
+  display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 2;
 }
-.pile { display: grid; justify-items: center; gap: 6px; }
-.pile .label { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
-.pile-slot { position: relative; border: 0; padding: 0; background: none; border-radius: 10px; }
-.pile-slot.ready { cursor: pointer; }
-.pile-slot.ready::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; border: 2px dashed var(--marigold); animation: breathe 1.6s ease-in-out infinite; }
-.pile-slot.drop-hot::after { content: ''; position: absolute; inset: -8px; border-radius: 12px; border: 3px solid var(--marigold); background: rgba(242, 169, 59, 0.12); }
-@keyframes breathe { 50% { opacity: 0.35; } }
-.pile-slot:disabled { cursor: default; }
+.lanes { display: flex; align-items: stretch; gap: clamp(10px, 1.6vw, 18px); }
+.lane {
+  --lane-w: clamp(118px, 12.5vw, 172px);
+  width: var(--lane-w);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 8px 10px; border-radius: 16px;
+  background: rgba(0, 0, 0, 0.16); border: 1.5px solid rgba(255, 255, 255, 0.07);
+  color: var(--ink); text-align: center;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.08s;
+}
+.lane:active { transform: translateY(1px); }
+.lane.ready { border-color: var(--marigold); background: rgba(242, 169, 59, 0.1); box-shadow: 0 0 0 4px rgba(242, 169, 59, 0.12); }
+.lane.ready .lane-cap { color: var(--marigold); font-weight: 700; }
+.lane.drop-hot { border-color: var(--marigold); background: rgba(242, 169, 59, 0.2); }
+.lane-title { font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lane.ready .lane-title { color: var(--ink); }
+.lane-cap { font-size: 12.5px; color: var(--ink-faint); min-height: 1.3em; line-height: 1.3; }
+.lane-slot { position: relative; display: grid; place-items: center; min-height: calc(var(--cw-pile) * 1.4); }
 .stack { position: relative; }
 .stack .card.back:nth-child(1) { position: absolute; left: 4px; top: 4px; }
 .stack .card.back:nth-child(2) { position: absolute; left: 2px; top: 2px; }
 .stack .card:last-child { position: relative; }
-.count { position: absolute; right: -8px; top: -8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; background: var(--card-black); color: var(--card); font-size: 12.5px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); z-index: 2; }
-.empty-slot { display: grid; place-items: center; width: var(--cw-pile); height: calc(var(--cw-pile) * 1.4); border-radius: 8px; border: 2px dashed rgba(255, 255, 255, 0.25); color: var(--ink-faint); font-size: 12.5px; }
-.thrown { display: flex; align-items: flex-end; }
-.thrown .card { --cw: calc(var(--cw-pile) * 0.82); margin-left: calc(var(--cw-pile) * -0.45); transform: rotate(var(--r, 0deg)); }
+.count { position: absolute; right: -10px; top: -9px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; background: var(--card-black); color: var(--card); font-size: 12.5px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); z-index: 2; }
+.empty-slot { display: grid; place-items: center; width: var(--cw-pile); height: calc(var(--cw-pile) * 1.4); border-radius: 8px; border: 2px dashed rgba(255, 255, 255, 0.22); color: var(--ink-faint); font-size: 12px; padding: 4px; }
+.lane.ready .empty-slot { border-color: rgba(242, 169, 59, 0.7); color: var(--marigold); }
+.thrown { display: flex; align-items: flex-end; justify-content: center; }
+.thrown .card { --cw: calc(var(--cw-pile) * 0.86); margin-left: calc(var(--cw-pile) * -0.5); transform: rotate(var(--r, 0deg)); }
 .thrown .card:first-child { margin-left: 0; }
+.thrown.preview .card { opacity: 0.5; }
+.cubes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 100%; max-height: 31px; overflow: hidden; margin-top: 2px; }
+.cubes-label { display: none; font-size: 11.5px; color: var(--ink-faint); margin-top: 2px; }
+@media (min-height: 900px) { .cubes { max-height: 66px; } .cubes-label { display: block; } }
+@media (max-height: 820px) and (min-width: 721px) { .logline { min-height: 1.45em; } .logline p:not(:last-child) { display: none; } }
+.cube {
+  width: 24px; height: 31px; border-radius: 4px; background: var(--card); color: var(--card-black);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 800; line-height: 1;
+  border-bottom: 3px solid var(--by, #999); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.cube i { font-style: normal; font-size: 11px; }
+.cube.red { color: var(--card-red); }
 .landed { animation: land 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes breathe { 50% { opacity: 0.35; } }
 @keyframes land { from { transform: translateY(-22px) scale(1.08); opacity: 0.2; } }
 .logline {
-  position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%);
-  width: min(560px, 86%); text-align: center; z-index: 2;
-  font-size: 13.5px; color: var(--ink-soft);
+  width: min(560px, 100%); text-align: center;
+  font-size: 13.5px; color: var(--ink-soft); min-height: 2.9em;
 }
 .logline p { margin: 2px 0; }
 .logline p:last-child { color: var(--ink); font-weight: 600; }
@@ -400,7 +424,8 @@ button.chip:hover { color: var(--ink); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 860px) {
-  .arena { grid-template-columns: 1fr; }
+  .arena { grid-template-columns: minmax(0, 1fr); }
+  .table-wrap, .table-wrap .rail, .table-wrap .felt { min-width: 0; }
   .scores { display: none; position: fixed; z-index: 30; right: 12px; top: 56px; width: min(300px, calc(100% - 24px)); max-height: 70dvh; }
   .scores.open { display: block; }
 }
@@ -428,8 +453,15 @@ button.chip:hover { color: var(--ink); }
   .seat .av { width: 36px; height: 36px; font-size: 15px; }
   .seat .backs { height: 18px; }
   .seat .backs i { width: 12px; height: 17px; }
-  .center { position: relative; left: auto; top: auto; transform: none; margin: auto; padding: 6px 0; }
-  .logline { position: relative; left: auto; bottom: auto; transform: none; width: auto; padding: 0 14px 10px; font-size: 12.5px; }
+  .center { position: relative; left: auto; top: auto; transform: none; margin: auto; padding: 6px 8px; gap: 8px; }
+  .lanes { gap: 6px; }
+  .lane { --lane-w: calc((100vw - 74px) / 3); padding: 8px 4px; border-radius: 12px; gap: 4px; }
+  .lane-title { font-size: 12px; white-space: normal; line-height: 1.2; min-height: 2.4em; display: grid; place-items: center; }
+  .lane-cap { font-size: 11.5px; }
+  .cube { width: 20px; height: 26px; font-size: 10.5px; }
+  .cubes { max-height: 56px; }
+  .cubes-label { display: block; }
+  .logline { width: auto; padding: 0 6px; font-size: 12.5px; min-height: 1.4em; }
   .logline p:not(:last-child) { display: none; }
   .me { padding: 4px 10px calc(10px + env(safe-area-inset-bottom)); }
   .hand { min-height: calc(var(--cw-hand) * 1.4 + 14px); padding-top: 14px; }
@@ -448,7 +480,20 @@ button.chip:hover { color: var(--ink); }
 }
 @media (max-height: 640px) and (min-width: 721px) {
   :root { --cw-hand: clamp(58px, 7vw, 80px); --cw-pile: clamp(50px, 5.6vw, 66px); }
+  .cubes { max-height: 31px; }
   .logline p:not(:last-child) { display: none; }
+}
+@media (max-height: 800px) and (min-width: 721px) {
+  :root { --cw-hand: clamp(60px, 6.8vw, 84px); --cw-pile: clamp(52px, 5.2vw, 70px); }
+  .actions .btn { min-height: 44px; }
+  .hand { padding-top: 14px; min-height: calc(var(--cw-hand) * 1.4 + 16px); }
+  .hint { margin: 4px 0 6px; }
+}
+@media (max-width: 720px) and (max-height: 780px) {
+  .cubes { max-height: 26px; }
+  .cubes-label { display: none !important; }
+  .actions .btn { min-height: 44px; }
+  .hint { font-size: 13px; margin: 4px 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -610,24 +655,28 @@ button.chip:hover { color: var(--ink); }
       <div class="rail">
         <div class="felt" id="felt">
           <div class="seats" id="seats"></div>
-          <div class="center">
-            <div class="pile">
-              <button class="pile-slot" id="stockBtn" aria-label="Draw from the stock">
-                <span class="stack"><span class="card back pile-size"></span><span class="card back pile-size"></span><span class="card back pile-size"></span></span>
-                <span class="count" id="stockCount">0</span>
-              </button>
-              <span class="label">Stock</span>
-            </div>
-            <div class="pile">
-              <button class="pile-slot" id="pileBtn" aria-label="Discard pile"></button>
-              <span class="label" id="pileLabel">Discard pile</span>
-            </div>
-            <div class="pile hidden" id="thrownWrap">
-              <div class="thrown" id="thrown"></div>
-              <span class="label" id="thrownLabel">Just thrown</span>
-            </div>
+          <div class="center" id="center">
+           <div class="lanes">
+            <button class="lane" id="laneMine" type="button">
+              <span class="lane-title" id="mineTitle">Your discard</span>
+              <span class="lane-slot" id="mineSlot"></span>
+              <span class="lane-cap" id="mineCap"></span>
+            </button>
+            <button class="lane" id="lanePast" type="button">
+              <span class="lane-title">Previous discard</span>
+              <span class="lane-slot" id="pastSlot"></span>
+              <span class="lane-cap" id="pastCap"></span>
+              <span class="cubes-label hidden" id="cubesLabel">Underneath</span>
+              <span class="cubes" id="cubes"></span>
+            </button>
+            <button class="lane" id="laneDeck" type="button">
+              <span class="lane-title">Closed deck</span>
+              <span class="lane-slot"><span class="stack"><span class="card back pile-size"></span><span class="card back pile-size"></span><span class="card back pile-size"></span></span><span class="count" id="stockCount">0</span></span>
+              <span class="lane-cap" id="deckCap"></span>
+            </button>
+           </div>
+            <div class="logline" id="logline" aria-live="polite"></div>
           </div>
-          <div class="logline" id="logline" aria-live="polite"></div>
           <div class="banner hidden" id="banner"></div>
         </div>
       </div>
@@ -658,8 +707,8 @@ button.chip:hover { color: var(--ink); }
     <p class="hint" id="hint" aria-live="polite"></p>
     <div class="actions" id="actions">
       <button class="btn" id="aDiscard">Discard <kbd>D</kbd></button>
-      <button class="btn wood" id="aStock">Draw stock <kbd>S</kbd></button>
-      <button class="btn wood" id="aPile">Take from pile <kbd>F</kbd></button>
+      <button class="btn wood" id="aStock">Closed deck <kbd>S</kbd></button>
+      <button class="btn wood" id="aPile">Previous discard <kbd>F</kbd></button>
       <button class="btn primary" id="aLakdi" title="Available from your second turn">Call Lakdi <kbd>L</kbd></button>
       <button class="btn ghost endturn hidden" id="aEnd">End turn <kbd>E</kbd></button>
     </div>
@@ -693,14 +742,14 @@ button.chip:hover { color: var(--ink); }
     <h3>Your turn</h3>
     <ol>
       <li>Throw one card, or two or three cards of the same rank (two 7s, three 9s). Runs like 4-5-6 don't count.</li>
-      <li>Then draw exactly one card: from the stock, or the top card of the discard pile. You can't take back what you just threw.</li>
+      <li>Then draw exactly one card: from the closed deck, or the previous discard. You can't take back what you just threw.</li>
     </ol>
     <p>Throwing a pair or three of a kind shrinks your hand, since you only draw one card back.</p>
     <h3>Calling Lakdi</h3>
     <ul>
       <li>From your second turn of the round, call Lakdi at the start of your turn, or right after you draw.</li>
       <li>Everyone shows their hand. If you have the lowest total, you score 0 and everyone else adds their total.</li>
-      <li>Cut: the first player after you with an equal or lower total cuts you. They score 0, you add your total plus 50, and everyone else adds their total.</li>
+      <li>Cut: the first player after you with an equal or lower total cuts you. They score 0, you get 50 points, and everyone else adds their total.</li>
     </ul>
     <h3>Everything else</h3>
     <ul>
@@ -709,7 +758,8 @@ button.chip:hover { color: var(--ink); }
       <li>If your timer runs out, your highest card is thrown and you draw from the stock.</li>
       <li>The game ends when someone reaches 200 (or 300). Lowest score wins.</li>
     </ul>
-    <p>Keyboard: 1, 2, 3 pick cards. D discard, S stock, F take from pile, L Lakdi, E end turn.</p>
+    <p>Tap a card to pick it, then tap Your discard (or drag the card there). Tap Previous discard or Closed deck to draw.</p>
+    <p>Keyboard: 1, 2, 3 pick cards. D discard, S closed deck, F previous discard, L Lakdi, E end turn.</p>
   </div>
 </div>
 
@@ -1269,11 +1319,34 @@ button.chip:hover { color: var(--ink); }
   $('aPile').onclick = () => doDraw('discard');
   $('aLakdi').onclick = doLakdi;
   $('aEnd').onclick = doEnd;
-  $('stockBtn').onclick = () => { if (!$('aStock').disabled) doDraw('stock'); };
-  $('pileBtn').onclick = () => {
-    if (!$('aPile').disabled) doDraw('discard');
-    else if (selectionValid()) doDiscard();
-  };
+  // The three lanes on the table act when tapped, and say why when they can't.
+  function laneTap(which) {
+    const snap = app.snap;
+    if (!snap || snap.phase !== 'game' || snap.game.phase !== 'playing') return;
+    const g = snap.game;
+    if (snap.you.isSpectator) return toast("You're watching this game.");
+    const t = myTurnInfo();
+    if (!t) {
+      if (g.paused) return toast('The game is paused until a player reconnects.');
+      const who = g.players.find((p) => g.turn && p.id === g.turn.playerId);
+      return toast(`It's ${who ? who.name + "'s" : "another player's"} turn.`);
+    }
+    if (which === 'mine') {
+      if (t.step === 'draw') return toast('Now draw one card: tap the previous discard or the closed deck.');
+      if (t.step === 'after_draw') return toast('You already drew. Call Lakdi or end your turn.');
+      if (!app.selected.length) return toast('Pick a card from your hand first (or two or three of the same rank), then tap here.');
+      const err = L.validateDiscard(g.hand, app.selected);
+      if (err) return toast(err, 'error');
+      return doDiscard();
+    }
+    if (t.step === 'discard') return toast('Throw first: pick a card and tap Your discard. Then draw.');
+    if (t.step === 'after_draw') return toast('You already drew this turn.');
+    if (which === 'past') return g.discardTop ? doDraw('discard') : toast('The discard pile is empty.');
+    return g.canDrawStock ? doDraw('stock') : toast('The closed deck is empty. Take the previous discard instead.');
+  }
+  $('laneMine').onclick = () => laneTap('mine');
+  $('lanePast').onclick = () => laneTap('past');
+  $('laneDeck').onclick = () => laneTap('deck');
   $('sdNext').onclick = () => act('ready_next');
   $('sdAgain').onclick = () => { resetView(); act('play_again'); };
   $('sdLobby').onclick = () => act('back_to_lobby');
@@ -1286,7 +1359,7 @@ button.chip:hover { color: var(--ink); }
       let ghost = null;
       let moved = false;
       btn.setPointerCapture(e.pointerId);
-      const pile = $('pileBtn');
+      const pile = $('laneMine');
       const overPile = (ev) => {
         const r = pile.getBoundingClientRect();
         return ev.clientX > r.left - 20 && ev.clientX < r.right + 20 && ev.clientY > r.top - 20 && ev.clientY < r.bottom + 20;
@@ -1452,14 +1525,56 @@ button.chip:hover { color: var(--ink); }
     $('tbTarget').textContent = `Game ends at ${g.endThreshold}`;
 
     renderSeats(snap, g);
-    renderCenter(g, t);
+    renderCenter(snap, g, t);
     renderLog(g);
     renderScores(snap, g);
     renderMe(snap, g, me, t);
     renderBanner(snap, g);
     renderShowdown(snap, g);
+    fitCenter();
     tick(true);
   }
+
+  // Keep the three lanes between the seats and the table edge on any screen size.
+  function fitCenter() {
+    const felt = $('felt');
+    const center = $('center');
+    if (app.screen !== 'table' || !felt.offsetHeight) return;
+    center.style.removeProperty('--fit');
+    center.style.top = '';
+    center.style.transform = '';
+    center.style.transformOrigin = '';
+    center.style.marginBottom = '';
+    const fr = felt.getBoundingClientRect();
+    const cr = center.getBoundingClientRect();
+    const floating = getComputedStyle(center).position === 'absolute';
+    let top;
+    let bottom;
+    if (floating) {
+      top = fr.top + 10;
+      for (const seat of document.querySelectorAll('#seats .seat')) {
+        const r = seat.getBoundingClientRect();
+        if (r.right > cr.left - 10 && r.left < cr.right + 10) top = Math.max(top, r.bottom + 8);
+      }
+      bottom = fr.bottom - 10;
+    } else {
+      top = $('seats').getBoundingClientRect().bottom + 2;
+      bottom = fr.bottom - 6;
+    }
+    const avail = bottom - top;
+    const z = Math.max(0.6, Math.min(1, avail / cr.height));
+    if (floating) {
+      if (z < 0.999) center.style.setProperty('--fit', z.toFixed(3));
+      const h = cr.height * z;
+      const mid = top + Math.max(0, (avail - h) / 2) + h / 2;
+      center.style.top = (((mid - fr.top) / fr.height) * 100).toFixed(2) + '%';
+    } else if (z < 0.999) {
+      center.style.transformOrigin = 'top center';
+      center.style.transform = `scale(${z.toFixed(3)})`;
+      center.style.marginBottom = `${(-(1 - z) * cr.height).toFixed(1)}px`;
+    }
+  }
+  window.addEventListener('resize', () => { if (app.screen === 'table') fitCenter(); });
 
   function stepText(step) {
     return step === 'discard' ? 'thinking…' : step === 'draw' ? 'drawing…' : 'deciding…';
@@ -1473,7 +1588,7 @@ button.chip:hover { color: var(--ink); }
     for (const s of snap.seats) conn[s.id] = s;
     const turnId = g.phase === 'playing' && g.turn ? g.turn.playerId : null;
     const n = others.length;
-    const span = n <= 1 ? 0 : Math.min(230, 50 * (n - 1) + 20);
+    const span = n <= 1 ? 0 : Math.min(230, 70 + 40 * (n - 1));
     const wrap = $('seats');
     wrap.classList.toggle('dense', n > 9);
     wrap.innerHTML = others
@@ -1485,44 +1600,67 @@ button.chip:hover { color: var(--ink); }
         const off = p.away || (conn[p.id] && conn[p.id].connected === false);
         const active = p.id === turnId;
         const backs = '<i></i>'.repeat(Math.max(0, Math.min(3, p.handCount)));
-        return `<div class="seat${active ? ' active' : ''}${off ? ' offline' : ''}" style="--x:${x.toFixed(2)}%;--y:${Math.max(7, y).toFixed(2)}%" data-id="${esc(p.id)}">
+        return `<div class="seat${active ? ' active' : ''}${off ? ' offline' : ''}" style="--x:${x.toFixed(2)}%;--y:${Math.max(4, y).toFixed(2)}%" data-id="${esc(p.id)}">
           <span class="av" style="background:${avColor(p.name)}">${RING}<span>${initial(p.name)}</span></span>
           <span class="sname" title="${esc(p.name)}">${esc(p.name)}${p.isBot ? ' <span class="pill">bot</span>' : ''}</span>
-          <span class="sscore">${p.score} pts${off ? ', away' : ''}</span>
+          ${active ? `<span class="sscore doing">${stepText(g.turn.step)}</span>` : `<span class="sscore">${p.score} pts${off ? ', away' : ''}</span>`}
           <span class="backs" aria-label="${p.handCount} cards">${backs}</span>
-          ${active ? `<span class="doing">${stepText(g.turn.step)}</span>` : ''}
         </div>`;
       })
       .join('');
   }
 
-  function renderCenter(g, t) {
+  function renderCenter(snap, g, t) {
+    const step = t ? t.step : null;
+    const nameOf = (id) => (g.players.find((p) => p.id === id) || {}).name;
+    const turnP = g.turn ? g.players.find((p) => p.id === g.turn.playerId) : null;
+    const mineTurn = !!turnP && turnP.id === snap.you.id;
+
+    // Closed deck
     $('stockCount').textContent = g.stockCount;
-    const canStock = !!t && t.step === 'draw' && g.canDrawStock;
-    const canPile = !!t && t.step === 'draw' && !!g.discardTop;
-    const dropOk = !!t && t.step === 'discard';
-    $('stockBtn').disabled = !canStock;
-    $('stockBtn').classList.toggle('ready', canStock);
-    const pile = $('pileBtn');
+    const canDeck = step === 'draw' && g.canDrawStock;
+    $('laneDeck').classList.toggle('ready', canDeck);
+    $('deckCap').textContent = canDeck ? 'Tap to draw' : `${g.stockCount} card${g.stockCount === 1 ? '' : 's'}`;
+    $('laneDeck').setAttribute('aria-label', `Closed deck, ${g.stockCount} cards${canDeck ? '. Tap to draw.' : ''}`);
+
+    // Previous discard: the card you may take, plus the smaller cards underneath it
     const top = g.discardTop;
+    const canPast = step === 'draw' && !!top;
     if (top) {
       const landed = app.prevTop && app.prevTop !== top.id;
-      pile.innerHTML = cardHTML(top, 'pile-size' + (landed ? ' landed' : ''));
-      pile.setAttribute('aria-label', canPile ? `Take ${L.cardLabel(top)} from the discard pile` : `Discard pile, top card ${L.cardLabel(top)}`);
-    } else {
-      pile.innerHTML = '<span class="empty-slot">Empty</span>';
-    }
+      $('pastSlot').innerHTML = cardHTML(top, 'pile-size' + (landed ? ' landed' : ''));
+    } else $('pastSlot').innerHTML = '<span class="empty-slot">Empty</span>';
     app.prevTop = top ? top.id : null;
-    pile.disabled = !(canPile || dropOk);
-    pile.classList.toggle('ready', canPile);
-    $('pileLabel').textContent = g.discardCount > 1 ? `Discard pile (${g.discardCount})` : 'Discard pile';
-    const thrown = g.pending || [];
-    $('thrownWrap').classList.toggle('hidden', !thrown.length);
-    if (thrown.length) {
-      const who = g.players.find((p) => g.turn && p.id === g.turn.playerId);
-      $('thrown').innerHTML = thrown.map((c, k) => cardHTML(c, 'pile-size', `--r:${(k - (thrown.length - 1) / 2) * 7}deg`)).join('');
-      $('thrownLabel').textContent = who && who.id === app.snap.you.id ? 'You just threw' : `${who ? who.name : 'They'} just threw`;
-    }
+    $('lanePast').classList.toggle('ready', canPast);
+    const from = g.discardTopBy ? (g.discardTopBy === snap.you.id ? 'From you' : `From ${nameOf(g.discardTopBy)}`) : top ? 'Starting card' : '';
+    $('pastCap').textContent = canPast ? `Tap to take ${L.cardLabel(top)}` : from;
+    $('lanePast').setAttribute('aria-label', top ? `Previous discard, ${L.cardLabel(top)}${canPast ? '. Tap to take it.' : ''}` : 'Previous discard, empty');
+    const below = g.pileBelow || [];
+    $('cubesLabel').classList.toggle('hidden', !below.length);
+    $('cubes').innerHTML = below
+      .map((c) => {
+        const who = nameOf(c.by);
+        return `<span class="cube${L.isRed(c) ? ' red' : ''}" style="--by:${who ? avColor(who) : 'rgba(0,0,0,0.25)'}" title="${esc(L.cardLabel(c))}${who ? ' from ' + esc(who) : ''}">${esc(c.rank)}<i>${L.SUIT_SYMBOL[c.suit]}</i></span>`;
+      })
+      .join('');
+
+    // Your discard (or whoever's turn it is): cards thrown this turn
+    $('mineTitle').textContent = mineTurn || !turnP ? 'Your discard' : `${turnP.name}'s discard`;
+    const pending = g.pending || [];
+    const valid = step === 'discard' && selectionValid();
+    const fan = (cards, cls) =>
+      `<span class="thrown${cls}">${cards.map((c, k) => cardHTML(c, 'pile-size', `--r:${(k - (cards.length - 1) / 2) * 8}deg`)).join('')}</span>`;
+    let slot;
+    if (pending.length) slot = fan(pending, '');
+    else if (valid) slot = fan(app.selected.map((id) => g.hand.find((c) => c.id === id)), ' preview');
+    else slot = `<span class="empty-slot">${step === 'discard' ? 'Throw here' : ''}</span>`;
+    $('mineSlot').innerHTML = slot;
+    $('laneMine').classList.toggle('ready', valid);
+    let cap = '';
+    if (step === 'discard') cap = valid ? 'Tap to throw' : 'Pick cards first';
+    else if (pending.length) cap = mineTurn ? "Can't be taken back" : 'Thrown this turn';
+    $('mineCap').textContent = cap;
+    $('laneMine').setAttribute('aria-label', valid ? `Throw ${app.selected.length} selected card${app.selected.length > 1 ? 's' : ''}` : $('mineTitle').textContent);
   }
 
   function renderLog(g) {
@@ -1591,7 +1729,7 @@ button.chip:hover { color: var(--ink); }
     $('aLakdi').classList.toggle('armed', armed);
     $('aLakdi').innerHTML = armed ? `Confirm: show ${g.handTotal}` : 'Call Lakdi <kbd>L</kbd>';
     $('aLakdi').title = canLakdi
-      ? 'Show your hand. If anyone after you has an equal or lower total, you take your total + 50.'
+      ? 'Show your hand. If anyone after you has an equal or lower total, you get 50 points.'
       : t && t.turn.firstTurn
         ? 'Available from your second turn'
         : 'Call Lakdi at the start of your turn, or right after you draw';
@@ -1618,10 +1756,10 @@ button.chip:hover { color: var(--ink); }
           : 'Your turn. Pick a card to throw. Two or three of the same rank can go together.';
       if (!valid) return 'Cards thrown together must be the same rank.';
       const labels = app.selected.map((id) => L.cardLabel(g.hand.find((c) => c.id === id))).join(' ');
-      return `Throw ${labels}: tap Discard or drag onto the pile.`;
+      return `Throw ${labels}: tap Your discard, or drag the card there.`;
     }
     if (t.step === 'draw')
-      return g.discardTop ? `Now draw one: from the stock, or take ${L.cardLabel(g.discardTop)} from the pile.` : 'Now draw one card from the stock.';
+      return g.discardTop ? `Now draw one: tap the closed deck, or take ${L.cardLabel(g.discardTop)} from the previous discard.` : 'Now draw one card from the closed deck.';
     return `Your total is ${g.handTotal}. Call Lakdi now, or end your turn.`;
   }
 
@@ -1692,7 +1830,7 @@ button.chip:hover { color: var(--ink); }
     const caller = sd.callerId === snap.you.id ? 'You' : sd.callerName;
     if (sd.cut) {
       const cutter = sd.cutterIds.map((id) => (id === snap.you.id ? 'you' : name(id))).join(' and ');
-      $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal}, but ${cutter} cut with ${sd.cutTotal}. ${caller === 'You' ? 'You take' : `${sd.callerName} takes`} ${sd.callerTotal} + 50.`;
+      $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal}, but ${cutter} cut with ${sd.cutTotal}, so ${caller === 'You' ? 'you get' : `${sd.callerName} gets`} 50 points.`;
     } else {
       $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal} and had the lowest hand. Everyone else adds their total.`;
     }
@@ -1710,7 +1848,7 @@ button.chip:hover { color: var(--ink); }
           <div class="sd-name"><b>${esc(r.name)}${r.id === snap.you.id ? ' (you)' : ''}</b><span class="role">${role}</span></div>
           <div class="sd-cards">${cards}</div>
           <div class="sd-total"><small>Hand</small><b>${r.total}</b></div>
-          <div class="sd-pts"><small>This round</small><b>+${r.points}</b>${r.penalty ? `<span class="penalty">+${r.penalty}</span>` : ''}</div>
+          <div class="sd-pts"><small>This round</small><b>+${r.points}</b>${r.penalty ? '<span class="penalty">penalty</span>' : ''}</div>
           <div class="sd-score"><small>Score</small><b data-from="${r.scoreBefore}" data-to="${r.scoreAfter}">${animate ? r.scoreBefore : r.scoreAfter}</b></div>
         </div>`;
       })
