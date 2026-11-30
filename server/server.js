@@ -228,7 +228,7 @@ function createServer(options = {}) {
       rooms.backToLobby(room, member);
     });
 
-    for (const action of ['discard', 'draw', 'call_lakdi', 'end_turn', 'ready_next']) {
+    for (const action of ['discard', 'draw', 'call_lakdi', 'respond_cut', 'end_turn', 'ready_next']) {
       on(action, (d) => {
         const { room, member } = current();
         rooms.gameAction(room, member, action, d);

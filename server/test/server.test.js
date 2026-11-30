@@ -146,7 +146,14 @@ test('create, join by code, and a full online round between two browsers', async
     const me = last(s).game;
     if (me.turn.canCallLakdi && i >= 2) {
       assert.equal((await req(s, 'call_lakdi')).ok, true);
-      showdown = await waitFor(a, (x) => x.game.phase !== 'playing', 2000, 'showdown');
+      const otherSock = s === a ? b : a;
+      const cutView = await waitFor(otherSock, (x) => x.game.phase === 'cutting', 2000, 'cut window');
+      assert.equal(cutView.game.cutting.callerHand.length, me.hand.length, 'caller hand is shown to the others');
+      assert.match((await req(s, 'respond_cut', { cut: true })).error, /You called Lakdi/);
+      const shouldCut = cutView.game.handTotal <= cutView.game.cutting.callerTotal;
+      assert.equal((await req(otherSock, 'respond_cut', { cut: shouldCut })).ok, true);
+      showdown = await waitFor(a, (x) => x.game.phase === 'showdown' || x.game.phase === 'gameover', 2000, 'showdown');
+      assert.equal(showdown.game.showdown.cut, shouldCut);
       break;
     }
     const before = last(a).game.log.length ? last(a).game.log[last(a).game.log.length - 1].seq : 0;

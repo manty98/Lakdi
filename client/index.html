@@ -374,7 +374,7 @@ button.chip:hover { color: var(--ink); }
 .hint { min-height: 1.45em; margin: 6px 0 8px; text-align: center; color: var(--ink-soft); font-size: 14px; }
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .actions .btn { min-height: 50px; padding: 8px 10px; font-size: 15px; }
-.actions .btn kbd { font: 700 11px var(--ui); opacity: 0.55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.btn kbd { font: 700 11px var(--ui); opacity: 0.55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
 .actions.after .btn.endturn { grid-column: span 2; }
 .btn.armed { background: var(--bad); color: #fff; animation: breathe 0.9s infinite; }
 .ghost-card { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: flex; gap: 6px; opacity: 0.94; }
@@ -411,6 +411,21 @@ button.chip:hover { color: var(--ink); }
 .sd-final h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; font-size: 34px; color: var(--marigold); }
 .sd-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 .sd-foot .wait { margin-right: auto; color: var(--ink-soft); font-size: 14px; }
+.cut-sheet { width: min(560px, 100%); }
+.sheet .stamp.small { font-size: clamp(38px, 6vw, 48px); color: var(--marigold); }
+.cut-who { font-size: 16.5px !important; color: var(--ink) !important; margin: 6px 0 14px !important; }
+.cut-hands { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cut-hand { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 12px; display: grid; gap: 8px; justify-items: start; }
+.cut-hand .lbl { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+.cut-hand .cards { display: flex; gap: 6px; min-height: 64px; }
+.cut-hand .cards .card { --cw: 46px; }
+.cut-hand b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.cut-hand b small { font-size: 13px; color: var(--ink-soft); font-weight: 600; margin-right: 6px; }
+.cut-rule { margin: 14px 0 10px !important; font-size: 14px; }
+.cut-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.cut-bar i { display: block; height: 100%; width: 100%; background: var(--marigold); border-radius: 6px; }
+.cut-bar.low i { background: var(--bad); }
+#cutBtn { min-width: 130px; }
 .rules ol, .rules ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink); }
 .rules li { margin: 4px 0; }
 .rules h3 { margin: 16px 0 6px; font-size: 16px; }
@@ -468,8 +483,15 @@ button.chip:hover { color: var(--ink); }
   :root { --cw-hand: clamp(64px, 21vw, 92px); --cw-pile: clamp(52px, 15vw, 70px); }
   .actions { grid-template-columns: 1fr 1fr; }
   .actions .btn { min-height: 48px; }
-  .actions .btn kbd { display: none; }
+  .btn kbd { display: none; }
   .actions.after .btn.endturn { grid-column: span 2; }
+  .cut-hands { gap: 8px; }
+  .cut-hand { padding: 10px; }
+  .cut-hand .cards { gap: 4px; min-height: 50px; }
+  .cut-hand .cards .card { --cw: 34px; }
+  .cut-hand b { font-size: 19px; }
+  .cut-sheet .sd-foot .wait { flex-basis: 100%; }
+  .cut-sheet .sd-foot .btn { flex: 1; }
   .sd-row { grid-template-columns: 1fr auto auto; grid-template-areas: 'name pts score' 'cards cards total'; row-gap: 8px; }
   .sd-name { grid-area: name; }
   .sd-cards { grid-area: cards; }
@@ -734,6 +756,32 @@ button.chip:hover { color: var(--ink); }
   </div>
 </div>
 
+<div class="modal hidden" id="cutModal" role="dialog" aria-modal="true" aria-labelledby="cutWho">
+  <div class="sheet cut-sheet">
+    <h2 class="stamp small" id="cutStamp">Lakdi!</h2>
+    <p class="cut-who" id="cutWho"></p>
+    <div class="cut-hands">
+      <div class="cut-hand">
+        <span class="lbl" id="cutCallerLbl"></span>
+        <div class="cards" id="cutCallerCards"></div>
+        <b id="cutCallerTotal"></b>
+      </div>
+      <div class="cut-hand" id="cutMine">
+        <span class="lbl">Your hand</span>
+        <div class="cards" id="cutMyCards"></div>
+        <b id="cutMyTotal"></b>
+      </div>
+    </div>
+    <p class="cut-rule" id="cutRule">Cut if your total is the same or lower. A wrong cut costs you 50 points.</p>
+    <div class="cut-bar" id="cutBarWrap"><i id="cutBar"></i></div>
+    <div class="sd-foot">
+      <span class="wait" id="cutWait"></span>
+      <button class="btn ghost hidden" id="cutPass">Pass <kbd>P</kbd></button>
+      <button class="btn danger big hidden" id="cutBtn">Cut! <kbd>C</kbd></button>
+    </div>
+  </div>
+</div>
+
 <div class="modal hidden" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="sheet narrow rules">
     <button class="btn small ghost sheet-close" data-close>Close</button>
@@ -748,8 +796,10 @@ button.chip:hover { color: var(--ink); }
     <h3>Calling Lakdi</h3>
     <ul>
       <li>From your second turn of the round, call Lakdi at the start of your turn, or right after you draw.</li>
-      <li>Everyone shows their hand. If you have the lowest total, you score 0 and everyone else adds their total.</li>
-      <li>Cut: the first player after you with an equal or lower total cuts you. They score 0, you get 50 points, and everyone else adds their total.</li>
+      <li>Everyone else sees your hand and has 5 seconds to cut or pass.</li>
+      <li>Nobody cuts: you score 0 and everyone else adds their total.</li>
+      <li>Cut: anyone with the same or a lower total can press Cut. The first of them after you in turn order scores 0, you get 50 points, and everyone else adds their total.</li>
+      <li>A wrong cut (pressing Cut with a higher total) costs 50 points. If you could have cut but didn't, you just add your total.</li>
     </ul>
     <h3>Everything else</h3>
     <ul>
@@ -942,6 +992,7 @@ button.chip:hover { color: var(--ink); }
         case 'call_lakdi': return g.callLakdi('you');
         case 'end_turn': return g.endTurn('you');
         case 'ready_next': return g.markReady('you');
+        case 'respond_cut': return g.respondCut('you', !!d.cut);
         case 'play_again': this.newGame(); this.start(); return { ok: true };
         default: return { ok: false, error: 'That is not available against the computer.' };
       }
@@ -1197,7 +1248,10 @@ button.chip:hover { color: var(--ink); }
     if (app.screen === name) return;
     app.screen = name;
     for (const id of ['home', 'lobby', 'table']) $(id).classList.toggle('hidden', id !== name);
-    if (name !== 'table') $('sdModal').classList.add('hidden');
+    if (name !== 'table') {
+      $('sdModal').classList.add('hidden');
+      $('cutModal').classList.add('hidden');
+    }
     if (name === 'home') setTimeout(() => $('nameInput').focus(), 0);
   }
   function goHome() {
@@ -1530,6 +1584,7 @@ button.chip:hover { color: var(--ink); }
     renderScores(snap, g);
     renderMe(snap, g, me, t);
     renderBanner(snap, g);
+    renderCutDialog(snap, g);
     renderShowdown(snap, g);
     fitCenter();
     tick(true);
@@ -1729,7 +1784,7 @@ button.chip:hover { color: var(--ink); }
     $('aLakdi').classList.toggle('armed', armed);
     $('aLakdi').innerHTML = armed ? `Confirm: show ${g.handTotal}` : 'Call Lakdi <kbd>L</kbd>';
     $('aLakdi').title = canLakdi
-      ? 'Show your hand. If anyone after you has an equal or lower total, you get 50 points.'
+      ? 'Show your hand. Others get 5 seconds to cut. If someone cuts you, you get 50 points.'
       : t && t.turn.firstTurn
         ? 'Available from your second turn'
         : 'Call Lakdi at the start of your turn, or right after you draw';
@@ -1772,6 +1827,57 @@ button.chip:hover { color: var(--ink); }
   }
 
   /* ---------- showdown ---------- */
+  /* ---------- someone called Lakdi: cut or pass ---------- */
+  function renderCutDialog(snap, g) {
+    const cw = g.cutting;
+    $('cutModal').classList.toggle('hidden', !cw);
+    if (!cw) {
+      app.cutDeadline = null;
+      app.cutKey = null;
+      return;
+    }
+    const you = snap.you;
+    const isCaller = cw.callerId === you.id;
+    const player = !you.isSpectator && !isCaller;
+    const canAnswer = player && !cw.yourAnswer;
+    const key = `${g.round}:${cw.callerId}`;
+    const first = app.cutKey !== key;
+    app.cutKey = key;
+    app.cutDeadline = cw.remainingMs != null ? performance.now() + cw.remainingMs : null;
+    app.cutTotalMs = cw.totalMs || 1;
+
+    $('cutWho').textContent = isCaller
+      ? `You called Lakdi with ${cw.callerTotal}. Waiting to see if anyone cuts.`
+      : `${cw.callerName} called Lakdi with ${cw.callerTotal}.`;
+    $('cutCallerLbl').textContent = isCaller ? 'Your hand' : `${cw.callerName}'s hand`;
+    $('cutCallerCards').innerHTML = cw.callerHand.map((c) => cardHTML(c, 'simple')).join('');
+    $('cutCallerTotal').innerHTML = `<small>Total</small>${cw.callerTotal}`;
+    $('cutMine').classList.toggle('hidden', !player);
+    if (player) {
+      $('cutMyCards').innerHTML = sortHand(g.hand || []).map((c) => cardHTML(c, 'simple')).join('');
+      $('cutMyTotal').innerHTML = `<small>Total</small>${g.handTotal}`;
+    }
+    $('cutRule').classList.toggle('hidden', !player);
+    $('cutBtn').classList.toggle('hidden', !canAnswer);
+    $('cutPass').classList.toggle('hidden', !canAnswer);
+    $('cutBtn').disabled = $('cutPass').disabled = app.busy;
+    const others = `${cw.answered} of ${cw.deciding} answered`;
+    let wait;
+    if (canAnswer) wait = others + '.';
+    else if (player) wait = `You ${cw.yourAnswer === 'cut' ? 'cut' : 'passed'}. Waiting for the others (${others}).`;
+    else wait = `Players are deciding (${others}).`;
+    $('cutWait').dataset.base = wait;
+    $('cutWait').textContent = wait;
+    if (first && canAnswer) setTimeout(() => $('cutPass').focus(), 50);
+  }
+  async function answerCut(cut) {
+    const cw = app.snap && app.snap.game && app.snap.game.cutting;
+    if (!cw || cw.yourAnswer) return;
+    await act('respond_cut', { cut });
+  }
+  $('cutBtn').onclick = () => answerCut(true);
+  $('cutPass').onclick = () => answerCut(false);
+
   function renderShowdown(snap, g) {
     const sd = g.showdown;
     const open = !!sd && (g.phase === 'showdown' || g.phase === 'gameover');
@@ -1828,21 +1934,37 @@ button.chip:hover { color: var(--ink); }
     void stamp.offsetWidth;
     stamp.style.animation = animate ? '' : 'none';
     const caller = sd.callerId === snap.you.id ? 'You' : sd.callerName;
+    const who = (id) => (id === snap.you.id ? 'you' : name(id));
+    let sub;
     if (sd.cut) {
-      const cutter = sd.cutterIds.map((id) => (id === snap.you.id ? 'you' : name(id))).join(' and ');
-      $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal}, but ${cutter} cut with ${sd.cutTotal}, so ${caller === 'You' ? 'you get' : `${sd.callerName} gets`} 50 points.`;
+      sub = `${caller} called Lakdi with ${sd.callerTotal}, but ${sd.cutterIds.map(who).join(' and ')} cut with ${sd.cutTotal}, so ${caller === 'You' ? 'you get' : `${sd.callerName} gets`} 50 points.`;
     } else {
-      $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal} and had the lowest hand. Everyone else adds their total.`;
+      sub = `${caller} called Lakdi with ${sd.callerTotal} and nobody cut. Everyone else adds their total.`;
     }
+    const wrong = sd.wrongCutIds || [];
+    if (wrong.length) {
+      const youWrong = wrong.includes(snap.you.id);
+      sub += ` ${wrong.map(who).join(' and ').replace(/^you/, 'You')} cut with a higher total and ${wrong.length > 1 ? 'each get' : youWrong ? 'get' : 'gets'} 50.`;
+    }
+    $('sdSub').textContent = sub;
     const order = sd.rows.slice().sort((a, b) => rank(a) - rank(b) || a.total - b.total);
     function rank(r) {
-      return r.role === 'caller-win' || r.role === 'caller-cut' ? 0 : r.role === 'cutter' ? 1 : 2;
+      return { 'caller-win': 0, 'caller-cut': 0, cutter: 1, 'wrong-cut': 2, 'late-cut': 3, missed: 3 }[r.role] ?? 4;
     }
     $('sdRows').innerHTML = order
       .map((r, k) => {
         const win = r.role === 'caller-win' || r.role === 'cutter';
-        const lose = r.role === 'caller-cut';
-        const role = { 'caller-win': 'Called Lakdi and won', 'caller-cut': 'Called Lakdi, got cut', cutter: 'Cut', player: '' }[r.role];
+        const lose = r.role === 'caller-cut' || r.role === 'wrong-cut';
+        const firstCutter = name(sd.cutterIds[0]);
+        const role = {
+          'caller-win': 'Called Lakdi, nobody cut',
+          'caller-cut': 'Called Lakdi, got cut',
+          cutter: 'Cut',
+          'wrong-cut': 'Wrong cut',
+          'late-cut': `Cut too, but ${firstCutter} was first`,
+          missed: 'Could have cut',
+          player: '',
+        }[r.role] || '';
         const cards = r.hand.map((c, j) => cardHTML(c, 'mini', animate ? `--d:${(k * 0.08 + j * 0.06).toFixed(2)}s` : 'animation:none')).join('');
         return `<div class="sd-row${win ? ' win' : ''}${lose ? ' lose' : ''}">
           <div class="sd-name"><b>${esc(r.name)}${r.id === snap.you.id ? ' (you)' : ''}</b><span class="role">${role}</span></div>
@@ -1921,6 +2043,15 @@ button.chip:hover { color: var(--ink); }
         if ($('aEnd').innerHTML !== label) $('aEnd').innerHTML = label;
       }
     }
+    if (app.cutDeadline && g.phase === 'cutting') {
+      const rem = Math.max(0, app.cutDeadline - now);
+      const frac = rem / app.cutTotalMs;
+      $('cutBar').style.width = (frac * 100).toFixed(1) + '%';
+      $('cutBarWrap').classList.toggle('low', rem <= 2000);
+      const base = $('cutWait').dataset.base || '';
+      const txt = `${base} ${Math.ceil(rem / 1000)}s left.`.trim();
+      if ($('cutWait').textContent !== txt) $('cutWait').textContent = txt;
+    }
     if (app.nextAt && g.phase === 'showdown') {
       const s = Math.max(0, Math.ceil((app.nextAt - now) / 1000));
       const base = $('sdWait').dataset.base || '';
@@ -1957,6 +2088,12 @@ button.chip:hover { color: var(--ink); }
     }
     if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (app.screen !== 'table' || !$('rulesModal').classList.contains('hidden') || !$('confirmModal').classList.contains('hidden')) return;
+    if (!$('cutModal').classList.contains('hidden')) {
+      const k = e.key.toLowerCase();
+      if (k === 'c' && !$('cutBtn').classList.contains('hidden')) answerCut(true);
+      else if (k === 'p' && !$('cutPass').classList.contains('hidden')) answerCut(false);
+      return;
+    }
     const t = myTurnInfo();
     if (!t) return;
     const k = e.key.toLowerCase();
@@ -1976,7 +2113,7 @@ button.chip:hover { color: var(--ink); }
   });
 
   window.addEventListener('beforeunload', (e) => {
-    if (app.session && app.session.kind === 'local' && app.snap && app.snap.game.phase === 'playing') {
+    if (app.session && app.session.kind === 'local' && app.snap && ['playing', 'cutting'].includes(app.snap.game.phase)) {
       e.preventDefault();
       e.returnValue = '';
     }

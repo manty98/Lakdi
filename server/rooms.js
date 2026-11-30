@@ -357,6 +357,7 @@ class RoomManager {
     else if (action === 'call_lakdi') res = g.callLakdi(member.id);
     else if (action === 'end_turn') res = g.endTurn(member.id);
     else if (action === 'ready_next') res = g.markReady(member.id);
+    else if (action === 'respond_cut') res = g.respondCut(member.id, d.cut === true);
     else fail('Unknown action.');
     if (!res.ok) fail(res.error);
   }

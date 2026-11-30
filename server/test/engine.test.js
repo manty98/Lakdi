@@ -111,6 +111,11 @@ test('Lakdi: not on a player\'s first turn; allowed at turn start or right after
   assert.equal(g.endTurn('p2').ok, false);
 });
 
+// Everyone except the caller answers the Lakdi call: true = cut, false = pass.
+function answer(g, answers) {
+  for (const [pid, cut] of Object.entries(answers)) assert.ok(g.respondCut(pid, cut).ok, `${pid} answers`);
+}
+
 function toSecondTurn(g) {
   // Both players take one plain turn so Lakdi becomes legal for p1.
   for (const pid of ['p1', 'p2']) {
@@ -132,6 +137,8 @@ test('showdown without a cut: caller scores 0, others add their totals', () => {
   g.byId('p2').hand = [c('5', 'S'), c('K', 'S'), c('Q', 'S')]; // 30
   g.byId('p3').hand = [c('4', 'H')]; // 4
   assert.ok(g.callLakdi('p1').ok);
+  assert.equal(g.phase, 'cutting');
+  answer(g, { p2: false, p3: false });
   assert.equal(g.phase, 'showdown');
   const sd = g.showdownInfo;
   assert.equal(sd.cut, false);
@@ -149,6 +156,7 @@ test('cut rule: equal or lower total cuts; caller gets a flat 50, cutter 0', () 
   g.byId('p2').hand = [c('5', 'H')]; // 5 -> equal cuts
   g.byId('p3').hand = [c('9', 'H')]; // 9
   g.callLakdi('p1');
+  answer(g, { p2: true, p3: false });
   const sd = g.showdownInfo;
   assert.equal(sd.cut, true);
   assert.deepEqual(sd.cutterIds, ['p2']);
@@ -170,9 +178,11 @@ test('first valid cut only: the first player after the caller with an equal or l
   g.byId('p3').hand = [c('5', 'D')]; // 5, first valid cut
   g.byId('p4').hand = [c('2', 'C')]; // 2, lower, but p3 cut first
   g.callLakdi('p1');
+  answer(g, { p2: false, p4: true, p3: true });
   assert.deepEqual(g.showdownInfo.cutterIds, ['p3']);
   assert.equal(g.showdownInfo.cutTotal, 5);
   assert.deepEqual(g.players.map((p) => p.score), [50, 9, 0, 2]);
+  assert.equal(g.showdownInfo.rows.find((r) => r.id === 'p4').role, 'late-cut');
 });
 
 test('Lakdi right after drawing goes to showdown', () => {
@@ -184,6 +194,7 @@ test('Lakdi right after drawing goes to showdown', () => {
   g.byId('p1').hand = [c('A', 'S')];
   g.byId('p2').hand = [c('K', 'S')];
   assert.ok(g.callLakdi('p1').ok);
+  answer(g, { p2: false });
   assert.deepEqual(g.players.map((p) => p.score), [0, 13]);
 });
 
@@ -251,6 +262,7 @@ test('next round waits for everyone to continue (or the timer)', () => {
   g.startRound();
   toSecondTurn(g);
   g.callLakdi('p1');
+  answer(g, { p2: false });
   assert.equal(g.phase, 'showdown');
   g.markReady('p1');
   assert.equal(g.phase, 'showdown');
@@ -260,6 +272,8 @@ test('next round waits for everyone to continue (or the timer)', () => {
   assert.equal(g.current.id, 'p2', 'first player rotates each round');
   toSecondTurnFrom(g, ['p2', 'p1']);
   g.callLakdi('p2');
+  clock.advance(L.RULES.CUT_WINDOW_SECONDS * 1000); // nobody answers: the window closes by itself
+  assert.equal(g.phase, 'showdown');
   clock.advance(20_000);
   assert.equal(g.round, 3);
 });
@@ -285,6 +299,7 @@ test('game ends when someone reaches the threshold; lowest score wins', () => {
   g.byId('p2').hand = [c('K', 'S')];
   g.byId('p3').hand = [c('9', 'S')];
   g.callLakdi('p1');
+  answer(g, { p2: false, p3: false });
   assert.equal(g.phase, 'gameover');
   assert.deepEqual(g.players.map((p) => p.score), [150, 203, 129]);
   assert.deepEqual(g.winnerIds, ['p3']);
@@ -331,6 +346,120 @@ test('a player replaced by a computer keeps the game moving', () => {
   assert.notEqual(g.current.id, 'p1');
 });
 
+function cutSetup(n = 3) {
+  const made = newGame(humans(n), { turnSeconds: 0 });
+  const { g } = made;
+  g.startRound();
+  for (const p of g.players) {
+    g.discard(p.id, [p.hand[0].id]);
+    g.draw(p.id, 'stock');
+  }
+  return made;
+}
+
+test('cut window: everyone sees the caller\'s hand, but not each other\'s', () => {
+  const { g } = cutSetup(3);
+  g.byId('p1').hand = [c('2', 'S'), c('3', 'H')];
+  const p3card = g.byId('p3').hand[0].id;
+  g.callLakdi('p1');
+  const v = g.view('p2');
+  assert.equal(v.phase, 'cutting');
+  assert.deepEqual(v.cutting.callerHand.map((x) => x.id), ['0-2S', '0-3H']);
+  assert.equal(v.cutting.callerTotal, 5);
+  assert.equal(v.cutting.remainingMs, L.RULES.CUT_WINDOW_SECONDS * 1000);
+  assert.equal(v.cutting.yourAnswer, null);
+  assert.ok(!JSON.stringify(v).includes(p3card) || v.discardTop?.id === p3card || v.pileBelow.some((x) => x.id === p3card));
+  assert.equal(g.discard('p2', [g.byId('p2').hand[0].id]).ok, false, 'no playing while cutting');
+});
+
+test('cut window: answering rules', () => {
+  const { g } = cutSetup(3);
+  assert.match(g.respondCut('p2', true).error, /Nobody has called/);
+  g.callLakdi('p1');
+  assert.match(g.respondCut('p1', true).error, /You called Lakdi/);
+  assert.ok(g.respondCut('p2', false).ok);
+  assert.match(g.respondCut('p2', true).error, /already answered/);
+  assert.equal(g.view('p2').cutting.yourAnswer, 'pass');
+  assert.equal(g.view('p3').cutting.answered, 1);
+  assert.equal(g.phase, 'cutting');
+  assert.ok(g.respondCut('p3', false).ok);
+  assert.equal(g.phase, 'showdown', 'closes as soon as everyone has answered');
+});
+
+test('wrong cut costs 50; a cut you could have made but didn\'t leaves you with your total', () => {
+  const { g } = cutSetup(4);
+  g.byId('p1').hand = [c('4', 'S')]; // caller: 4
+  g.byId('p2').hand = [c('9', 'H')]; // cuts wrongly
+  g.byId('p3').hand = [c('3', 'D')]; // could cut, passes
+  g.byId('p4').hand = [c('K', 'C')]; // passes
+  g.callLakdi('p1');
+  answer(g, { p2: true, p3: false, p4: false });
+  const sd = g.showdownInfo;
+  assert.equal(sd.cut, false);
+  assert.deepEqual(sd.wrongCutIds, ['p2']);
+  assert.deepEqual(g.players.map((p) => p.score), [0, 50, 3, 13]);
+  const role = (id) => sd.rows.find((r) => r.id === id).role;
+  assert.equal(role('p2'), 'wrong-cut');
+  assert.equal(role('p3'), 'missed');
+  assert.equal(sd.rows.find((r) => r.id === 'p2').penalty, 50);
+});
+
+test('cut window closes after the time limit; no answer counts as a pass', () => {
+  const { g, clock } = cutSetup(3);
+  g.byId('p1').hand = [c('6', 'S')];
+  g.byId('p2').hand = [c('2', 'H')];
+  g.byId('p3').hand = [c('8', 'H')];
+  g.callLakdi('p1');
+  g.respondCut('p3', false);
+  clock.advance(L.RULES.CUT_WINDOW_SECONDS * 1000 - 1);
+  assert.equal(g.phase, 'cutting');
+  clock.advance(1);
+  assert.equal(g.phase, 'showdown');
+  assert.deepEqual(g.players.map((p) => p.score), [0, 2, 8]);
+});
+
+test('computer players and disconnected players answer for themselves', () => {
+  const { g, clock } = newGame(
+    [
+      { id: 'p1', name: 'P1' },
+      { id: 'b1', name: 'Bot', isBot: true, level: 'hard' },
+      { id: 'p3', name: 'P3', away: true },
+    ],
+    { turnSeconds: 0 }
+  );
+  g.startRound();
+  // play one cycle by hand (the bot plays itself)
+  g.discard('p1', [g.byId('p1').hand[0].id]);
+  g.draw('p1', 'stock');
+  clock.advance(100);
+  g.discard('p3', [g.byId('p3').hand[0].id]);
+  g.draw('p3', 'stock');
+  assert.equal(g.current.id, 'p1');
+  g.byId('p1').hand = [c('7', 'S')];
+  g.byId('b1').hand = [c('5', 'H')]; // hard bot will cut
+  g.byId('p3').hand = [c('A', 'D')]; // away: cut answered for them
+  g.callLakdi('p1');
+  assert.equal(g.cutState.answers.get('p3'), 'cut');
+  assert.equal(g.phase, 'cutting');
+  clock.advance(L.RULES.CUT_WINDOW_SECONDS * 1000);
+  assert.equal(g.phase, 'showdown');
+  assert.equal(g.showdownInfo.rows.find((r) => r.id === 'b1').answer, 'cut');
+  assert.deepEqual(g.showdownInfo.cutterIds, ['b1'], 'the bot sits right after the caller, so it cuts first');
+  assert.deepEqual(g.players.map((p) => p.score), [50, 0, 1]);
+});
+
+test('pausing during the cut window gives everyone a fresh window on resume', () => {
+  const { g, clock } = cutSetup(2);
+  g.callLakdi('p1');
+  g.pause();
+  clock.advance(60_000);
+  assert.equal(g.phase, 'cutting');
+  g.resume();
+  assert.equal(g.view('p2').cutting.remainingMs, L.RULES.CUT_WINDOW_SECONDS * 1000);
+  clock.advance(L.RULES.CUT_WINDOW_SECONDS * 1000);
+  assert.equal(g.phase, 'showdown');
+});
+
 test('simulation: thousands of computer-only games keep every invariant', () => {
   const levels = ['easy', 'medium', 'hard'];
   const stats = { games: 0, rounds: 0, turns: 0, cuts: 0, maxRoundTurns: 0 };
@@ -366,6 +495,10 @@ test('simulation: thousands of computer-only games keep every invariant', () => 
         const caller = info.rows.find((r) => r.id === info.callerId);
         if (info.cut) assert.equal(caller.points, 50);
         else assert.equal(caller.points, 0);
+        for (const r of info.rows) {
+          if (r.role === 'wrong-cut') assert.equal(r.points, 50);
+          if (r.role === 'cutter') assert.ok(r.total <= info.callerTotal && r.points === 0);
+        }
       },
     });
     g.startRound();
