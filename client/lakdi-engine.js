@@ -25,6 +25,8 @@
     AFTER_DRAW_SECONDS: 5, // window to call Lakdi right after drawing
     AWAY_SECONDS: 6, // turn length for a disconnected player before auto-play
     NEXT_ROUND_SECONDS: 20, // online: next round starts after this even if not everyone pressed Continue
+    CUT_WINDOW_SECONDS: 5, // after Lakdi is called, others have this long to cut or pass
+    WRONG_CUT_PENALTY: 50, // cutting with a higher total than the caller
   });
 
   /* ---------------- Cards ---------------- */
@@ -142,6 +144,16 @@
       return Bot.drawEstimate(hand, top, level).source;
     },
 
+    // Cut when your total is equal or lower. Weaker players sometimes miss it, or cut wrongly.
+    shouldCut(hand, callerTotal, ctx) {
+      const level = ctx.level || 'medium';
+      const rng = ctx.rng || Math.random;
+      const valid = handTotal(hand) <= callerTotal;
+      if (level === 'hard') return valid;
+      if (level === 'medium') return valid && rng() > 0.03;
+      return valid ? rng() > 0.12 : rng() < 0.04;
+    },
+
     shouldCallLakdi(hand, ctx) {
       const total = handTotal(hand);
       const level = ctx.level || 'medium';
@@ -191,7 +203,8 @@
           afterDrawSeconds: RULES.AFTER_DRAW_SECONDS,
           awaySeconds: RULES.AWAY_SECONDS,
           nextRoundSeconds: RULES.NEXT_ROUND_SECONDS,
-          botDelay: { think: 1100, act: 800, decide: 600 },
+          cutWindowSeconds: RULES.CUT_WINDOW_SECONDS,
+          botDelay: { think: 1100, act: 800, decide: 600, cut: 1400 },
           rng: Math.random,
           now: () => Date.now(),
           scheduler: defaultScheduler,
@@ -217,7 +230,8 @@
         lastDrawnId: null,
       }));
       this.round = 0;
-      this.phase = 'idle'; // idle | playing | showdown | gameover
+      this.phase = 'idle'; // idle | playing | cutting | showdown | gameover
+      this.cutState = null; // while 'cutting': who called, and who has answered
       this.decks = decksFor(this.players.length);
       this.stock = [];
       this.pile = [];
@@ -240,6 +254,7 @@
       this._cancelTurn = null;
       this._cancelBot = null;
       this._cancelNext = null;
+      this._cancelBotCuts = [];
     }
 
     get current() {
@@ -252,7 +267,7 @@
     /* ---------- round flow ---------- */
 
     startRound() {
-      if (this.disposed || this.phase === 'gameover' || this.phase === 'playing') return;
+      if (this.disposed || this.phase === 'gameover' || this.phase === 'playing' || this.phase === 'cutting') return;
       this._clearTimers();
       this.round += 1;
       const n = this.players.length;
@@ -322,6 +337,7 @@
 
     _checkTurn(pid, step) {
       if (this.disposed) return 'This game has ended.';
+      if (this.phase === 'cutting') return 'Lakdi was called. Waiting for cuts.';
       if (this.phase !== 'playing') return 'The round is not in progress.';
       if (this.paused) return 'The game is paused until a player reconnects.';
       if (!this.byId(pid)) return 'You are not seated in this game.';
@@ -361,7 +377,19 @@
       const p = this.current;
       if (!this._eligible(p)) return fail('Lakdi can be called from your second turn of the round.');
       if (this.step === 'draw') return fail('Call Lakdi before you discard, or right after you draw.');
-      this._showdown(p);
+      this._openCutWindow(p);
+      return OK;
+    }
+
+    /** Answer a Lakdi call: cut = true to cut, false to pass. */
+    respondCut(pid, cut) {
+      if (this.disposed) return fail('This game has ended.');
+      if (this.phase !== 'cutting') return fail('Nobody has called Lakdi right now.');
+      const p = this.byId(pid);
+      if (!p) return fail('You are not seated in this game.');
+      if (pid === this.cutState.callerId) return fail('You called Lakdi, so you cannot cut.');
+      if (this.cutState.answers.has(pid)) return fail('You already answered.');
+      this._answerCut(p, cut ? 'cut' : 'pass');
       return OK;
     }
 
@@ -462,7 +490,7 @@
       };
       try {
         if (this.step === 'discard') {
-          if (this._eligible(p) && Bot.shouldCallLakdi(p.hand, ctx)) return this._showdown(p);
+          if (this._eligible(p) && Bot.shouldCallLakdi(p.hand, ctx)) return this._openCutWindow(p);
           this._doDiscard(p, Bot.chooseDiscard(p.hand, ctx), '');
         } else if (this.step === 'draw') {
           let src = Bot.chooseDraw(p.hand, ctx);
@@ -470,7 +498,7 @@
           if (src === 'stock' && !this._canDrawStock()) src = 'discard';
           this._doDraw(p, src, false, '');
         } else if (this.step === 'after_draw') {
-          if (Bot.shouldCallLakdi(p.hand, ctx)) this._showdown(p);
+          if (Bot.shouldCallLakdi(p.hand, ctx)) this._openCutWindow(p);
           else this._endTurn();
         }
       } catch (err) {
@@ -478,35 +506,99 @@
       }
     }
 
-    _showdown(caller) {
+    /* ---------- Lakdi called: everyone else may cut ---------- */
+
+    _openCutWindow(caller) {
       this._clearTimers();
       this.seq += 1;
       this.step = null;
+      this.phase = 'cutting';
+      const callerTotal = handTotal(caller.hand);
+      this.cutState = { callerId: caller.id, callerTotal, answers: new Map(), deadline: null, totalMs: null };
+      this._log(`${caller.name} called Lakdi with ${callerTotal}. Anyone with the same or a lower total can cut.`, caller.id);
+      // A disconnected player can't answer, so the obvious answer is given for them.
+      for (const p of this.players) {
+        if (p !== caller && !p.isBot && p.away) this.cutState.answers.set(p.id, handTotal(p.hand) <= callerTotal ? 'cut' : 'pass');
+      }
+      if (this._allAnswered()) return this._resolveCut();
+      this._armCutWindow();
+      this._changed();
+    }
+
+    _armCutWindow() {
+      if (this.paused || this.phase !== 'cutting') return;
+      const cs = this.cutState;
+      const ms = this.o.cutWindowSeconds * 1000;
+      cs.deadline = this.o.now() + ms;
+      cs.totalMs = ms;
+      const seq = this.seq;
+      if (this._cancelTurn) this._cancelTurn();
+      this._cancelTurn = this.o.scheduler(() => {
+        this._cancelTurn = null;
+        if (seq === this.seq && this.phase === 'cutting') this._resolveCut();
+      }, ms);
+      // Computer players answer after a short, human-looking pause.
+      const base = this.o.botDelay.cut != null ? this.o.botDelay.cut : this.o.botDelay.think;
+      for (const p of this.players) {
+        if (!p.isBot || p.id === cs.callerId || cs.answers.has(p.id)) continue;
+        const delay = Math.min(ms * 0.8, base * (0.6 + this.rng()));
+        this._cancelBotCuts.push(
+          this.o.scheduler(() => {
+            if (seq !== this.seq || this.phase !== 'cutting' || cs.answers.has(p.id)) return;
+            this._answerCut(p, Bot.shouldCut(p.hand, cs.callerTotal, { level: p.level, rng: this.rng }) ? 'cut' : 'pass');
+          }, delay)
+        );
+      }
+    }
+
+    _allAnswered() {
+      const cs = this.cutState;
+      return this.players.every((p) => p.id === cs.callerId || cs.answers.has(p.id));
+    }
+
+    _answerCut(p, answer) {
+      this.cutState.answers.set(p.id, answer);
+      if (this._allAnswered()) this._resolveCut();
+      else this._changed();
+    }
+
+    _resolveCut() {
+      const cs = this.cutState;
+      this._clearTimers();
+      this.seq += 1;
+      const caller = this.byId(cs.callerId);
+      const callerTotal = cs.callerTotal;
       const cutPenalty = RULES.CUT_PENALTY;
+      const wrongPenalty = RULES.WRONG_CUT_PENALTY;
       const totals = {};
       for (const p of this.players) totals[p.id] = handTotal(p.hand);
-      const callerTotal = totals[caller.id];
-      // Players after the caller, in turn order. The first one whose total is equal or lower cuts.
+      const answer = (p) => cs.answers.get(p.id) || null;
+      // Players after the caller, in turn order. The first one who cuts correctly is the cutter.
       const n = this.players.length;
       const ci = this.players.indexOf(caller);
       const order = [];
       for (let k = 1; k < n; k++) order.push(this.players[(ci + k) % n]);
-      const cutter = order.find((p) => totals[p.id] <= callerTotal) || null;
+      const cutter = order.find((p) => answer(p) === 'cut' && totals[p.id] <= callerTotal) || null;
       const cut = !!cutter;
-      const cutterIds = cut ? [cutter.id] : [];
-      const minOther = cut ? totals[cutter.id] : null;
       const rows = this.players.map((p) => {
         let points;
         let role;
+        let penalty = 0;
+        const t = totals[p.id];
         if (p === caller) {
           role = cut ? 'caller-cut' : 'caller-win';
           points = cut ? cutPenalty : 0; // flat penalty, hand total is not added
-        } else if (cutterIds.includes(p.id)) {
+          penalty = cut ? cutPenalty : 0;
+        } else if (p === cutter) {
           role = 'cutter';
           points = 0;
+        } else if (answer(p) === 'cut' && t > callerTotal) {
+          role = 'wrong-cut';
+          points = wrongPenalty; // flat penalty instead of the hand total
+          penalty = wrongPenalty;
         } else {
-          role = 'player';
-          points = totals[p.id];
+          role = answer(p) === 'cut' ? 'late-cut' : t <= callerTotal ? 'missed' : 'player';
+          points = t;
         }
         const before = p.score;
         p.score += points;
@@ -515,30 +607,33 @@
           name: p.name,
           isBot: p.isBot,
           hand: p.hand.slice(),
-          total: totals[p.id],
+          total: t,
+          answer: p === caller ? null : answer(p),
           points,
-          penalty: role === 'caller-cut' ? cutPenalty : 0,
+          penalty,
           scoreBefore: before,
           scoreAfter: p.score,
           role,
         };
       });
+      const wrongIds = rows.filter((r) => r.role === 'wrong-cut').map((r) => r.id);
       const gameOver = this.players.some((p) => p.score >= this.o.endThreshold);
       const names = (ids) => ids.map((id) => this.byId(id).name).join(' and ');
-      this._log(
-        cut
-          ? `${caller.name} called Lakdi with ${callerTotal}, but ${names(cutterIds)} cut with ${minOther}. ${caller.name} takes ${cutPenalty}.`
-          : `${caller.name} called Lakdi with ${callerTotal} and had the lowest hand.`,
-        caller.id
-      );
+      let text = cut
+        ? `${names([cutter.id])} cut ${caller.name} with ${totals[cutter.id]}. ${caller.name} gets ${cutPenalty}.`
+        : `Nobody cut ${caller.name}'s Lakdi of ${callerTotal}.`;
+      if (wrongIds.length) text += ` ${names(wrongIds)} cut with a higher total and ${wrongIds.length > 1 ? 'get' : 'gets'} ${wrongPenalty}.`;
+      this._log(text, caller.id);
+      this.cutState = null;
       this.showdownInfo = {
         round: this.round,
         callerId: caller.id,
         callerName: caller.name,
         callerTotal,
         cut,
-        cutterIds,
-        cutTotal: cut ? minOther : null,
+        cutterIds: cut ? [cutter.id] : [],
+        cutTotal: cut ? totals[cutter.id] : null,
+        wrongCutIds: wrongIds,
         rows,
         gameOver,
         endThreshold: this.o.endThreshold,
@@ -573,6 +668,8 @@
       if (!p || p.away === !!away) return;
       p.away = !!away;
       if (this.phase === 'playing' && this.current === p && this.step !== 'after_draw') this._armTurnTimer();
+      if (this.phase === 'cutting' && p.away && p.id !== this.cutState.callerId && !this.cutState.answers.has(p.id))
+        return this._answerCut(p, handTotal(p.hand) <= this.cutState.callerTotal ? 'cut' : 'pass');
       if (this.phase === 'showdown' && this._humansPresent().length && this._allReady()) return this.startRound();
       this._changed();
     }
@@ -588,6 +685,8 @@
         this._armTurnTimer();
         if (!this.paused) this._scheduleBot(this.o.botDelay.think);
       }
+      if (this.phase === 'cutting' && p.id !== this.cutState.callerId && !this.cutState.answers.has(p.id))
+        return this._answerCut(p, Bot.shouldCut(p.hand, this.cutState.callerTotal, { level: p.level, rng: this.rng }) ? 'cut' : 'pass');
       if (this.phase === 'showdown' && this._humansPresent().length && this._allReady()) return this.startRound();
       this._changed();
     }
@@ -606,6 +705,8 @@
       if (this.phase === 'playing') {
         this._armTurnTimer();
         if (this.current.isBot) this._scheduleBot(this.o.botDelay.think);
+      } else if (this.phase === 'cutting') {
+        this._armCutWindow();
       } else if (this.phase === 'showdown') {
         this._armNextRound();
       }
@@ -672,9 +773,12 @@
         if (this[k]) this[k]();
         this[k] = null;
       }
+      for (const c of this._cancelBotCuts) c();
+      this._cancelBotCuts = [];
       this.deadline = null;
       this.deadlineTotal = null;
       this.nextRoundAt = null;
+      if (this.cutState) this.cutState.deadline = null;
     }
 
     /* ---------- output ---------- */
@@ -732,6 +836,7 @@
               firstTurn: !this._eligible(cur),
             }
           : null,
+        cutting: this.phase === 'cutting' ? this._cutView(viewerId, now) : null,
         hand: me ? me.hand.slice() : null,
         handTotal: me ? handTotal(me.hand) : null,
         lastDrawnId: me ? me.lastDrawnId : null,
@@ -740,6 +845,22 @@
         ready: Array.from(this.ready),
         nextRoundMs: this.nextRoundAt ? Math.max(0, this.nextRoundAt - now) : null,
         winnerIds: this.winnerIds.slice(),
+      };
+    }
+
+    _cutView(viewerId, now) {
+      const cs = this.cutState;
+      const caller = this.byId(cs.callerId);
+      return {
+        callerId: caller.id,
+        callerName: caller.name,
+        callerHand: caller.hand.slice(), // revealed to everyone
+        callerTotal: cs.callerTotal,
+        remainingMs: cs.deadline ? Math.max(0, cs.deadline - now) : null,
+        totalMs: cs.totalMs,
+        answered: cs.answers.size,
+        deciding: this.players.length - 1,
+        yourAnswer: viewerId ? cs.answers.get(viewerId) || null : null,
       };
     }
 

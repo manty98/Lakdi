@@ -14,8 +14,10 @@ Playing against the computer runs entirely in the browser, so it works even when
 - **Your turn:** first discard one card, or two or three cards of the same rank (no sequences). Then draw exactly one card, from the closed deck or the previous discard (the top of the discard pile). The cards you just threw can't be drawn back.
 - **On the table:** three lanes, Your discard, Previous discard (with the cards underneath shown small) and Closed deck. Tap a lane to act on it.
 - **Lakdi:** call it at the start of your turn (before discarding) or right after drawing. Not allowed on your first turn of a round.
-- **Showdown:** everyone reveals. If the caller has the lowest total, the caller scores 0 and everyone else adds their hand total.
-- **Cut:** if a player has an equal or lower total than the caller, they cut. The first such player after the caller (in turn order) scores 0, the caller gets a flat 50 points, everyone else adds their total.
+- **Cut window:** when Lakdi is called, everyone else sees the caller's hand and has 5 seconds to press Cut or Pass. The window closes early once everyone has answered. Computer players and disconnected players answer for themselves.
+- **Nobody cuts:** the caller scores 0 and everyone else adds their hand total.
+- **Cut:** anyone with an equal or lower total can cut. The first of them after the caller (in turn order) scores 0, the caller gets a flat 50 points, and everyone else adds their total.
+- **Wrong cut:** cutting with a higher total than the caller costs a flat 50 points. Not cutting when you could have just means you add your hand total.
 - **Reshuffle:** when the stock runs out, the discard pile except its top card is shuffled into a new stock.
 - **Timer:** 30 or 45 seconds per turn. On timeout the highest card is discarded and a card is drawn from the stock.
 - The game ends when someone reaches 200 or 300 points. Lowest score wins.
@@ -65,7 +67,7 @@ HTTP
 | `GET /health` | `OK` |
 
 Socket.IO events from the client (each replies with `{ ok: true }` or `{ ok: false, error }`):
-`create_room {name}`, `join_room {code, name, spectate?}`, `resume {token}`, `leave_room`, `update_settings {maxPlayers, endThreshold, turnSeconds, allowSpectators}`, `add_bot {level}`, `remove_player {playerId}`, `take_seat`, `watch`, `start_game`, `discard {cardIds}`, `draw {source: "stock" | "discard"}`, `call_lakdi`, `end_turn`, `ready_next`, `back_to_lobby`.
+`create_room {name}`, `join_room {code, name, spectate?}`, `resume {token}`, `leave_room`, `update_settings {maxPlayers, endThreshold, turnSeconds, allowSpectators}`, `add_bot {level}`, `remove_player {playerId}`, `take_seat`, `watch`, `start_game`, `discard {cardIds}`, `draw {source: "stock" | "discard"}`, `call_lakdi`, `respond_cut {cut: true | false}`, `end_turn`, `ready_next`, `back_to_lobby`.
 
 From the server: `room_state` (a snapshot personalised for each player), `player_joined`, `player_left`, `start_game`, `showdown_result`, `removed`, `error`.
 
