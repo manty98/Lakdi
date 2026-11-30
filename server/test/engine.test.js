@@ -138,7 +138,7 @@ test('showdown without a cut: caller scores 0, others add their totals', () => {
   assert.deepEqual(g.players.map((p) => p.score), [0, 30, 4]);
 });
 
-test('cut rule: equal or lower total cuts; caller gets 50 + own total, cutter 0', () => {
+test('cut rule: equal or lower total cuts; caller gets a flat 50, cutter 0', () => {
   const { g } = newGame(humans(3), { turnSeconds: 0 });
   g.startRound();
   for (const pid of ['p1', 'p2', 'p3']) {
@@ -152,7 +152,7 @@ test('cut rule: equal or lower total cuts; caller gets 50 + own total, cutter 0'
   const sd = g.showdownInfo;
   assert.equal(sd.cut, true);
   assert.deepEqual(sd.cutterIds, ['p2']);
-  assert.deepEqual(g.players.map((p) => p.score), [55, 0, 9]);
+  assert.deepEqual(g.players.map((p) => p.score), [50, 0, 9]);
   const caller = sd.rows.find((r) => r.id === 'p1');
   assert.equal(caller.penalty, 50);
   assert.equal(caller.role, 'caller-cut');
@@ -172,7 +172,7 @@ test('first valid cut only: the first player after the caller with an equal or l
   g.callLakdi('p1');
   assert.deepEqual(g.showdownInfo.cutterIds, ['p3']);
   assert.equal(g.showdownInfo.cutTotal, 5);
-  assert.deepEqual(g.players.map((p) => p.score), [56, 9, 0, 2]);
+  assert.deepEqual(g.players.map((p) => p.score), [50, 9, 0, 2]);
 });
 
 test('Lakdi right after drawing goes to showdown', () => {
@@ -291,6 +291,27 @@ test('game ends when someone reaches the threshold; lowest score wins', () => {
   assert.equal(g.markReady('p1').ok, false);
 });
 
+test('the pile view lists the cards underneath the top, newest first, with who threw them', () => {
+  const { g } = newGame(humans(3), { turnSeconds: 0 });
+  g.startRound();
+  const first = g.pile[0];
+  const thrown = {};
+  for (const pid of ['p1', 'p2', 'p3']) {
+    const card = g.byId(pid).hand[0];
+    thrown[pid] = card.id;
+    g.discard(pid, [card.id]);
+    g.draw(pid, 'stock');
+  }
+  const v = g.view('p1');
+  assert.equal(v.discardTop.id, thrown.p3);
+  assert.deepEqual(v.pileBelow.map((c) => c.id), [thrown.p2, thrown.p1, first.id]);
+  assert.deepEqual(v.pileBelow.map((c) => c.by), ['p2', 'p1', null]);
+  // taking the top card exposes the next one
+  g.discard('p1', [g.byId('p1').hand[0].id]);
+  g.draw('p1', 'discard');
+  assert.equal(g.view('p1').pileBelow[0].id, thrown.p2);
+});
+
 test('view hides other players\' hands', () => {
   const { g } = newGame(humans(3), { turnSeconds: 0 });
   g.startRound();
@@ -343,7 +364,7 @@ test('simulation: thousands of computer-only games keep every invariant', () => 
         stats.maxRoundTurns = Math.max(stats.maxRoundTurns, lastRoundTurns);
         if (info.cut) stats.cuts++;
         const caller = info.rows.find((r) => r.id === info.callerId);
-        if (info.cut) assert.equal(caller.points, caller.total + 50);
+        if (info.cut) assert.equal(caller.points, 50);
         else assert.equal(caller.points, 0);
       },
     });

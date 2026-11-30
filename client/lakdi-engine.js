@@ -222,6 +222,7 @@
       this.stock = [];
       this.pile = [];
       this.pending = []; // cards thrown this turn, not yet on the pile (they cannot be drawn back)
+      this.thrownBy = new Map(); // card id -> player id, for the cards on the discard pile
       this.turnIdx = 0;
       this.step = null; // discard | draw | after_draw
       this.turnsThisRound = 0;
@@ -259,6 +260,7 @@
       this.stock = buildDeck(this.decks, this.rng);
       this.pile = [];
       this.pending = [];
+      this.thrownBy = new Map();
       for (const p of this.players) {
         p.hand = [];
         p.turnsCompleted = 0;
@@ -292,6 +294,12 @@
       this._ensureStock();
       this.turnIdx = (this.turnIdx + 1) % this.players.length;
       this._beginTurn();
+    }
+
+    _placePending(p) {
+      for (const c of this.pending) this.thrownBy.set(c.id, p.id);
+      this.pile.push(...this.pending);
+      this.pending = [];
     }
 
     _eligible(p) {
@@ -384,7 +392,7 @@
       this.step = 'draw';
       this._log(`${p.name} discarded ${thrown.map(cardLabel).join(' ')}${note}`, p.id);
       if (!this._canDrawStock() && this.pile.length === 0) {
-        this.pile.push(...this.pending);
+        this._placePending(p);
         this.pending = [];
         this._log('There are no cards left to draw.');
         this._endTurn();
@@ -404,8 +412,7 @@
       }
       p.hand.push(card);
       p.lastDrawnId = card.id;
-      this.pile.push(...this.pending);
-      this.pending = [];
+      this._placePending(p);
       this._log(
         source === 'stock' ? `${p.name} drew from the stock${note}` : `${p.name} took ${cardLabel(card)} from the pile${note}`,
         p.id
@@ -493,7 +500,7 @@
         let role;
         if (p === caller) {
           role = cut ? 'caller-cut' : 'caller-win';
-          points = cut ? callerTotal + cutPenalty : 0;
+          points = cut ? cutPenalty : 0; // flat penalty, hand total is not added
         } else if (cutterIds.includes(p.id)) {
           role = 'cutter';
           points = 0;
@@ -520,7 +527,7 @@
       const names = (ids) => ids.map((id) => this.byId(id).name).join(' and ');
       this._log(
         cut
-          ? `${caller.name} called Lakdi with ${callerTotal}, but ${names(cutterIds)} cut with ${minOther}. ${caller.name} takes ${callerTotal} + ${cutPenalty}.`
+          ? `${caller.name} called Lakdi with ${callerTotal}, but ${names(cutterIds)} cut with ${minOther}. ${caller.name} takes ${cutPenalty}.`
           : `${caller.name} called Lakdi with ${callerTotal} and had the lowest hand.`,
         caller.id
       );
@@ -697,6 +704,12 @@
         stockCount: this.stock.length,
         discardCount: this.pile.length,
         discardTop: this.pile.length ? this.pile[this.pile.length - 1] : null,
+        discardTopBy: this.pile.length ? this.thrownBy.get(this.pile[this.pile.length - 1].id) || null : null,
+        // cards under the top one, newest first, with who threw them (face-up information)
+        pileBelow: this.pile
+          .slice(Math.max(0, this.pile.length - 13), -1)
+          .reverse()
+          .map((c) => ({ id: c.id, rank: c.rank, suit: c.suit, by: this.thrownBy.get(c.id) || null })),
         canDrawStock: this._canDrawStock(),
         pending: this.pending.slice(),
         players: this.players.map((p) => ({
