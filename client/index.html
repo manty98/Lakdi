@@ -1,1889 +1,1877 @@
 <!doctype html>
 <html lang="en">
-   <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>Lakdi – Multiplayer Card Game</title>
-      <style>
-         /* ====== Core variables & responsive sizing ====== */
-         * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-         }
-         html {
-            font-size: 16px;
-         }
-         button,
-         input {
-            font: inherit;
-         }
-         :root {
-            --bg1: #0f3a2a;
-            --bg2: #0b2417;
-            --gold: #ffd700;
-            --muted: #bcd1ff;
-            --panel: rgba(255, 255, 255, 0.1);
-            --panel-b: rgba(255, 255, 255, 0.18);
-            --ok: #23b26d;
-            --warn: #b58900;
-            --err: #e74c3c;
-            --blue: #2d7fe3;
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Lakdi: the three-card lowest-hand game</title>
+<meta name="description" content="Play Lakdi online with friends using a room code, or against the computer." />
+<meta name="theme-color" content="#1b2b28" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='6' width='36' height='52' rx='6' fill='%23fffdf8' stroke='%237a4b2a' stroke-width='4'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' fill='%23b8322a'%3E%E2%99%A5%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --felt: #2e4744;
+  --felt-hi: #3b5a56;
+  --felt-lo: #223633;
+  --rail: #7a4b2a;
+  --rail-hi: #a06a3e;
+  --rail-lo: #4e2e19;
+  --room: #16231f;
+  --ink: #f1f4ef;
+  --ink-soft: #b7c6c1;
+  --ink-faint: #86a09a;
+  --marigold: #f2a93b;
+  --marigold-ink: #2b1a04;
+  --good: #6cc08b;
+  --bad: #e0645a;
+  --card: #fffdf8;
+  --card-line: #d9d3c7;
+  --card-red: #b8322a;
+  --card-black: #1e1f26;
+  --panel: rgba(13, 24, 22, 0.78);
+  --line: rgba(241, 244, 239, 0.14);
+  --cw-hand: clamp(66px, 8.4vw, 100px);
+  --cw-pile: clamp(58px, 6.6vw, 82px);
+  --radius: 12px;
+  --display: 'Yatra One', 'Kohinoor Devanagari', Georgia, serif;
+  --ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 700px at 50% -10%, rgba(242, 169, 59, 0.07), transparent 60%),
+    radial-gradient(900px 600px at 50% 110%, rgba(0, 0, 0, 0.45), transparent 70%),
+    var(--room);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-            --pileW: clamp(84px, min(10vw, 14vh), 120px);
-            --cardW: clamp(64px, min(8.5vw, 12vh), 92px);
-            --gapC: clamp(8px, 1.2vw, 16px);
+/* ---------- shared pieces ---------- */
+.rail {
+  position: relative;
+  padding: 14px;
+  border-radius: 34px;
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px, rgba(255, 255, 255, 0.03) 7px 8px, transparent 8px 13px),
+    linear-gradient(180deg, var(--rail-hi), var(--rail) 45%, var(--rail-lo));
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+}
+.felt {
+  position: relative;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 38%, var(--felt-hi), var(--felt) 55%, var(--felt-lo));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 18px;
+  border: 0; border-radius: 10px;
+  font-weight: 700; letter-spacing: 0.01em;
+  background: var(--card); color: var(--card-black);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+.btn.primary { background: var(--marigold); color: var(--marigold-ink); }
+.btn.wood {
+  background: linear-gradient(180deg, #91603a, #6b4326);
+  color: #fbecd8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #3a2213;
+}
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn.danger { background: var(--bad); color: #fff; }
+.btn.small { min-height: 34px; padding: 6px 12px; font-size: 13.5px; border-radius: 8px; }
+.btn.big { min-height: 52px; font-size: 16.5px; }
+.link { background: none; border: 0; padding: 4px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); }
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+.input, .select {
+  width: 100%; min-height: 44px; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.35);
+  background: rgba(10, 20, 18, 0.55); color: var(--ink);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.input::placeholder { color: rgba(241, 244, 239, 0.45); }
+.select { appearance: none; padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%); background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.select:disabled { opacity: 0.6; }
+.msg { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; color: var(--ink-soft); }
+.msg.error { color: #ffb0a8; }
 
-            --ratio: 4/3;
-            --pileH: calc(var(--pileW) * var(--ratio));
-            --cardH: calc(var(--cardW) * var(--ratio));
-            --handReserve: calc(var(--cardH) + 72px);
-         }
-         body {
-            font-family:
-               system-ui,
-               -apple-system,
-               Segoe UI,
-               Roboto,
-               Helvetica,
-               Arial,
-               sans-serif;
-            color: #fff;
-            height: 100vh;
-            background: linear-gradient(135deg, var(--bg1), var(--bg2));
-            overflow: hidden;
-         }
-         .hidden {
-            display: none !important;
-         }
+/* ---------- cards ---------- */
+.card {
+  --cw: var(--cw-hand);
+  position: relative; display: block;
+  width: var(--cw); height: calc(var(--cw) * 1.4);
+  border-radius: calc(var(--cw) * 0.09);
+  background: var(--card);
+  color: var(--card-black);
+  border: 1px solid var(--card-line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 8px 16px -8px rgba(0, 0, 0, 0.55);
+  font-family: var(--ui);
+  user-select: none;
+}
+.card.red { color: var(--card-red); }
+.card .idx {
+  position: absolute; top: 5%; left: 7%;
+  display: flex; flex-direction: column; align-items: center;
+  line-height: 0.95; font-weight: 800; font-size: calc(var(--cw) * 0.2);
+}
+.card .idx i { font-style: normal; font-size: 0.82em; }
+.card .idx.br { top: auto; left: auto; bottom: 5%; right: 7%; transform: rotate(180deg); }
+.card .mid { position: absolute; inset: 0; }
+.card .pip { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--cw) * 0.16); line-height: 1; }
+.card .pip.flip { transform: translate(-50%, -50%) rotate(180deg); }
+.card .one { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: calc(var(--cw) * 0.42); line-height: 1; }
+.card .one.ace { font-size: calc(var(--cw) * 0.56); }
+.card .court {
+  position: absolute; left: 22%; right: 22%; top: 17%; bottom: 17%;
+  border: 1.5px solid currentColor; border-radius: calc(var(--cw) * 0.05);
+  display: grid; place-items: center; align-content: center;
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.035) 0 3px, transparent 3px 7px);
+}
+.card .court b { font-family: var(--display); font-weight: 400; font-size: calc(var(--cw) * 0.38); line-height: 1; }
+.card .court i { font-style: normal; font-size: calc(var(--cw) * 0.18); line-height: 1; }
+.card.simple .idx.br { display: none; }
+.card.simple .one { top: 60%; font-size: calc(var(--cw) * 0.36); }
+.card.back {
+  background-color: #7a2e2a;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 236, 200, 0.12) 0 2px, transparent 2px 8px),
+    repeating-linear-gradient(-45deg, rgba(255, 236, 200, 0.12) 0 2px, transparent 2px 8px);
+  border-color: #f6efe2;
+  box-shadow: inset 0 0 0 calc(var(--cw) * 0.05) var(--card), 0 8px 16px -8px rgba(0, 0, 0, 0.55);
+}
+.card.pile-size { --cw: var(--cw-pile); }
+.card.mini { --cw: 40px; }
 
-         /* === Badges === */
-         .badge {
-            position: fixed;
-            z-index: 50;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 12px;
-            font-weight: 800;
-            background: rgba(0, 0, 0, 0.75);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
-         }
-         .badge.top-right {
-            top: 18px;
-            right: 18px;
-         }
-         .badge.top-left {
-            top: 18px;
-            left: 18px;
-         }
-         .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-         }
-         .dot.ok {
-            background: #23b26d;
-            box-shadow: 0 0 0 3px rgba(35, 178, 109, 0.25);
-         }
-         .dot.err {
-            background: #e74c3c;
-            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.25);
-         }
+/* ---------- home ---------- */
+#home { min-height: 100dvh; display: grid; place-items: center; padding: 28px 16px 40px; }
+.home { width: min(960px, 100%); }
+.masthead { display: flex; align-items: center; gap: 22px; margin: 0 6px 22px; }
+.fan { position: relative; width: 92px; height: 86px; flex: none; }
+.fan .card { --cw: 50px; position: absolute; bottom: 0; left: 21px; transform-origin: 50% 120%; }
+.fan .card:nth-child(1) { transform: rotate(-16deg); }
+.fan .card:nth-child(2) { transform: rotate(0deg) translateY(-4px); }
+.fan .card:nth-child(3) { transform: rotate(16deg); }
+.wordmark { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(54px, 9vw, 84px); line-height: 0.9; color: var(--ink); }
+.wordmark small { display: block; font-size: 0.32em; color: var(--marigold); margin-top: 8px; letter-spacing: 0.02em; }
+.tagline { margin: 6px 0 0; color: var(--ink-soft); max-width: 46ch; }
+.home .felt { padding: 26px clamp(18px, 3vw, 34px) 24px; }
+.name-row { max-width: 380px; margin-bottom: 22px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.mode { padding: 4px 28px 6px 0; }
+.mode + .mode { padding: 4px 0 6px 28px; border-left: 1px solid var(--line); }
+.mode h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.mode > p { margin: 0 0 16px; color: var(--ink-soft); font-size: 14px; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-bottom: 18px; }
+.stepper { display: flex; align-items: center; gap: 0; min-height: 44px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.35); background: rgba(10, 20, 18, 0.55); }
+.stepper button { width: 44px; min-height: 42px; border: 0; background: none; font-size: 20px; font-weight: 700; color: var(--ink); }
+.stepper button:disabled { opacity: 0.3; }
+.stepper output { flex: 1; text-align: center; font-weight: 800; font-size: 17px; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-soft); margin: -6px 0 16px; min-height: 20px; }
+.status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-faint); flex: none; }
+.status[data-s="online"] .dot { background: var(--good); box-shadow: 0 0 0 3px rgba(108, 192, 139, 0.2); }
+.status[data-s="waking"] .dot, .status[data-s="connecting"] .dot { background: var(--marigold); animation: blink 1.2s infinite; }
+.status[data-s="offline"] .dot, .status[data-s="unavailable"] .dot { background: var(--bad); }
+@keyframes blink { 50% { opacity: 0.3; } }
+.join-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 14px; }
+.code-input { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 800; text-align: center; }
+.check { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+.check input { width: 18px; height: 18px; accent-color: var(--marigold); }
+.home-foot { display: flex; justify-content: space-between; align-items: center; margin: 14px 6px 0; gap: 12px; flex-wrap: wrap; }
 
-         /* ===== LOBBY ===== */
-         .lobby {
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 28px;
-         }
-         .lobby-card {
-            width: min(820px, 92vw);
-            background: rgba(0, 0, 0, 0.28);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            backdrop-filter: blur(8px);
-            border-radius: 24px;
-            padding: clamp(18px, 4vw, 40px);
-            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.25);
-         }
-         .brand {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: clamp(12px, 2.4vw, 24px);
-         }
-         .logo-sq {
-            width: clamp(36px, 5vw, 56px);
-            height: clamp(36px, 5vw, 56px);
-            border-radius: 14px;
-            background: #ffd33d;
-         }
-         .brand h1 {
-            font-size: clamp(32px, 5vw, 56px);
-            line-height: 1;
-            margin: 0;
-            font-weight: 900;
-            color: #ffd700;
-         }
-         .lobby .input {
-            width: 100%;
-            padding: 18px 16px;
-            border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
-            outline: none;
-         }
-         .lobby .input::placeholder {
-            color: rgba(255, 255, 255, 0.65);
-         }
-         .row {
-            display: flex;
-            gap: 12px;
-            margin-top: 14px;
-         }
-         .btn-lg {
-            width: 100%;
-            padding: 18px 18px;
-            border: none;
-            border-radius: 14px;
-            color: #fff;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.25);
-            transition: transform 0.08s ease;
-         }
-         .btn-lg:active {
-            transform: translateY(1px);
-         }
-         .btn-computer {
-            background: linear-gradient(45deg, #2ecc71, #18b764);
-         }
-         .btn-create {
-            background: linear-gradient(45deg, #2563eb, #1d4ed8);
-         }
-         .btn-join {
-            background: linear-gradient(45deg, #f39c12, #e67e22);
-         }
-         .sep {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            color: rgba(255, 255, 255, 0.6);
-            margin: 18px 0;
-         }
-         .sep::before,
-         .sep::after {
-            content: "";
-            height: 1px;
-            width: 56px;
-            background: rgba(255, 255, 255, 0.25);
-            border-radius: 1px;
-         }
-         .msg {
-            font-size: 14px;
-            margin-top: 8px;
-         }
-         .msg.status {
-            color: #8ab4ff;
-         }
-         .msg.error {
-            color: #ffb4b4;
-         }
+/* ---------- lobby ---------- */
+#lobby { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px 40px; }
+.lobby { width: min(760px, 100%); }
+.lobby .felt { padding: 24px clamp(16px, 3vw, 30px); }
+.lobby-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.lobby-head h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+.code-tiles { display: flex; gap: 6px; }
+.code-tiles span {
+  width: 46px; height: 58px; display: grid; place-items: center;
+  font-size: 30px; font-weight: 800; color: var(--card-black);
+  background: var(--card); border-radius: 8px;
+  box-shadow: 0 3px 0 #c9c0ae, 0 8px 14px -8px rgba(0, 0, 0, 0.7);
+}
+.invite { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.lobby-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; }
+.lobby h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+.lobby h3 small { font-weight: 600; color: var(--ink-soft); font-size: 13.5px; margin-left: 6px; }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plist li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.18); }
+.plist li.off { opacity: 0.6; }
+.plist .nm { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .tag { font-size: 12px; color: var(--ink-soft); background: rgba(255, 255, 255, 0.07); padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.plist .tag.host { color: var(--marigold-ink); background: var(--marigold); font-weight: 700; }
+.plist .x { border: 0; background: none; color: var(--ink-soft); font-size: 13px; text-decoration: underline; padding: 4px; }
+.av {
+  position: relative; width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center; border-radius: 50%;
+  font-weight: 800; font-size: 15px; color: #fff;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.settings { display: grid; gap: 12px; }
+.settings .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.addbot { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 4px; }
+.lobby-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+.lobby-foot .wait { color: var(--ink-soft); font-size: 14px; }
 
-         /* ===== GAME SHELL ===== */
-         .wrap {
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-         }
-         .table {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            padding: 22px;
-            padding-bottom: calc(var(--handReserve) + 16px);
-         }
+/* ---------- table ---------- */
+#table { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 6px; flex: none; }
+.topbar .left, .topbar .right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar .mark { font-family: var(--display); font-size: 26px; line-height: 1; margin-right: 6px; }
+.chip { font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); color: var(--ink-soft); white-space: nowrap; border: 0; }
+button.chip:hover { color: var(--ink); }
+.arena { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 16px; padding: 4px 16px 0; }
+.table-wrap { min-height: 0; display: flex; }
+.table-wrap .rail { flex: 1; border-radius: clamp(60px, 14vw, 180px); padding: clamp(12px, 1.5vw, 18px); display: flex; }
+.table-wrap .felt { flex: 1; border-radius: clamp(48px, 12vw, 164px); min-height: 220px; }
+.seats { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.seat {
+  position: absolute; left: var(--x); top: var(--y);
+  transform: translate(-50%, -50%);
+  display: grid; justify-items: center; gap: 2px;
+  width: 104px; text-align: center;
+  pointer-events: auto;
+}
+.seat .av { width: 44px; height: 44px; font-size: 18px; border: 2px solid rgba(255, 253, 248, 0.9); }
+.ring { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); transform: rotate(-90deg); pointer-events: none; }
+.ring circle { fill: none; stroke: var(--marigold); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; transition: stroke 0.2s; }
+.ring.low circle { stroke: var(--bad); }
+.seat:not(.active) .ring { display: none; }
+.seat .sname { max-width: 100%; font-weight: 700; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.seat .sscore { font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.seat .backs { display: flex; justify-content: center; height: 22px; margin-top: 2px; }
+.seat .backs i {
+  width: 15px; height: 21px; border-radius: 3px; margin: 0 -3px;
+  background: #7a2e2a repeating-linear-gradient(45deg, rgba(255, 236, 200, 0.18) 0 1px, transparent 1px 4px);
+  border: 1.5px solid var(--card); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+.seat .doing { font-size: 11.5px; color: var(--marigold); font-weight: 700; }
+.seat .pill { font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); color: var(--ink-soft); vertical-align: 1px; }
+.seat.offline .av { filter: grayscale(1); opacity: 0.6; }
+.seat.active .sname { color: var(--marigold); }
+.seats.dense .seat { width: 84px; }
+.seats.dense .seat .av { width: 34px; height: 34px; font-size: 14px; }
+.seats.dense .seat .backs { display: none; }
+.center {
+  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
+  display: flex; align-items: flex-end; gap: clamp(14px, 2.6vw, 30px); z-index: 2;
+}
+.pile { display: grid; justify-items: center; gap: 6px; }
+.pile .label { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+.pile-slot { position: relative; border: 0; padding: 0; background: none; border-radius: 10px; }
+.pile-slot.ready { cursor: pointer; }
+.pile-slot.ready::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; border: 2px dashed var(--marigold); animation: breathe 1.6s ease-in-out infinite; }
+.pile-slot.drop-hot::after { content: ''; position: absolute; inset: -8px; border-radius: 12px; border: 3px solid var(--marigold); background: rgba(242, 169, 59, 0.12); }
+@keyframes breathe { 50% { opacity: 0.35; } }
+.pile-slot:disabled { cursor: default; }
+.stack { position: relative; }
+.stack .card.back:nth-child(1) { position: absolute; left: 4px; top: 4px; }
+.stack .card.back:nth-child(2) { position: absolute; left: 2px; top: 2px; }
+.stack .card:last-child { position: relative; }
+.count { position: absolute; right: -8px; top: -8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; background: var(--card-black); color: var(--card); font-size: 12.5px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); z-index: 2; }
+.empty-slot { display: grid; place-items: center; width: var(--cw-pile); height: calc(var(--cw-pile) * 1.4); border-radius: 8px; border: 2px dashed rgba(255, 255, 255, 0.25); color: var(--ink-faint); font-size: 12.5px; }
+.thrown { display: flex; align-items: flex-end; }
+.thrown .card { --cw: calc(var(--cw-pile) * 0.82); margin-left: calc(var(--cw-pile) * -0.45); transform: rotate(var(--r, 0deg)); }
+.thrown .card:first-child { margin-left: 0; }
+.landed { animation: land 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes land { from { transform: translateY(-22px) scale(1.08); opacity: 0.2; } }
+.logline {
+  position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%);
+  width: min(560px, 86%); text-align: center; z-index: 2;
+  font-size: 13.5px; color: var(--ink-soft);
+}
+.logline p { margin: 2px 0; }
+.logline p:last-child { color: var(--ink); font-weight: 600; }
+.banner {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 16px; font-weight: 600; text-align: center; max-width: 80%;
+}
+.scores { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; align-self: start; max-height: 100%; }
+.scores h3 { margin: 0 0 2px; font-size: 16px; font-weight: 800; }
+.scores .target { margin: 0 0 10px; font-size: 13px; color: var(--ink-soft); }
+.slist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.slist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 8px; border-radius: 8px; }
+.slist li.lead { background: rgba(108, 192, 139, 0.14); }
+.slist li.me .n { color: var(--marigold); }
+.slist .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slist .s { font-weight: 800; font-variant-numeric: tabular-nums; }
+.slist .s small { font-weight: 700; color: var(--ink-faint); margin-right: 6px; }
+.slist .bar { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.slist .bar i { display: block; height: 100%; background: var(--ink-faint); border-radius: 4px; transition: width 0.6s ease; }
+.slist li.lead .bar i { background: var(--good); }
+.slist .bump { animation: bump 0.7s ease; }
+@keyframes bump { 30% { color: var(--marigold); transform: scale(1.15); } }
 
-         .center {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: clamp(12px, 2vw, 24px);
-         }
-         .pile {
-            width: var(--pileW);
-            height: var(--pileH);
-            aspect-ratio: 3/4;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 6px 8px;
-            user-select: none;
-         }
-         .pile .title {
-            font-size: clamp(10px, 1.2vw, 12px);
-            line-height: 1.1;
-            margin-top: 6px;
-            opacity: 0.9;
-            text-align: center;
-         }
-         .pile.stock {
-            background: linear-gradient(135deg, #2c3e50, #34495e);
-            border: 2px solid #3498db;
-         }
-         .pile.discard {
-            background: #fff;
-            color: #111;
-            border: 2px solid var(--err);
-            font-weight: 900;
-         }
-         .clickable {
-            cursor: pointer;
-            transition: transform 0.12s;
-         }
-         .clickable:hover {
-            transform: scale(1.05);
-         }
-         .disabled {
-            opacity: 0.55;
-            filter: grayscale(0.5);
-            pointer-events: none;
-         }
+.me { flex: none; width: min(820px, 100%); margin: 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+.me-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.me-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.me-id .av { width: 38px; height: 38px; }
+.me-id b { display: block; font-size: 15px; }
+.me-id small { color: var(--ink-soft); font-size: 13px; }
+.me.myturn .me-id .av { box-shadow: 0 0 0 3px var(--marigold); }
+.clock { position: relative; width: 44px; height: 44px; display: grid; place-items: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.clock .ring { inset: 0; width: 100%; height: 100%; }
+.clock .ring .track { stroke: rgba(255, 255, 255, 0.12); }
+.me-total { text-align: right; }
+.me-total small { display: block; font-size: 12.5px; color: var(--ink-soft); }
+.me-total b { font-size: 26px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.me-right { display: flex; align-items: center; gap: 14px; }
+.hand { display: flex; justify-content: center; align-items: flex-end; gap: clamp(8px, 1.4vw, 16px); min-height: calc(var(--cw-hand) * 1.4 + 22px); padding-top: 18px; }
+.hc { border: 0; padding: 0; background: none; border-radius: 9px; touch-action: none; transition: transform 0.16s ease; }
+.hc:nth-child(1):not(:only-child) { transform: rotate(-4deg) translateY(4px); }
+.hc:nth-child(3) { transform: rotate(4deg) translateY(4px); }
+.hc.sel { transform: translateY(-20px) !important; }
+.hc.sel .card { box-shadow: 0 0 0 3px var(--marigold), 0 14px 22px -8px rgba(0, 0, 0, 0.7); }
+.hc.fresh .card { animation: deal 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; animation-delay: var(--d, 0s); }
+.hc.drawn .card::after { content: 'new'; position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); font-size: 11px; font-weight: 800; color: var(--marigold); }
+.hc:focus-visible { outline: none; }
+.hc:focus-visible .card { outline: 3px solid var(--marigold); outline-offset: 3px; }
+@keyframes deal { from { transform: translateY(-60px) rotate(-8deg); opacity: 0; } }
+.hint { min-height: 1.45em; margin: 6px 0 8px; text-align: center; color: var(--ink-soft); font-size: 14px; }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.actions .btn { min-height: 50px; padding: 8px 10px; font-size: 15px; }
+.actions .btn kbd { font: 700 11px var(--ui); opacity: 0.55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.actions.after .btn.endturn { grid-column: span 2; }
+.btn.armed { background: var(--bad); color: #fff; animation: breathe 0.9s infinite; }
+.ghost-card { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: flex; gap: 6px; opacity: 0.94; }
+.watching { text-align: center; color: var(--ink-soft); padding: 10px 16px 16px; }
 
-         .players {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-         }
-         .seat {
-            position: absolute;
-            transform: translate(-50%, -50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-            min-width: 120px;
-         }
-         .seat.active {
-            animation: pulse 2s infinite;
-         }
-         @keyframes pulse {
-            0%,
-            100% {
-               opacity: 1;
-            }
-            50% {
-               opacity: 0.76;
-            }
-         }
-         .pinfo {
-            background: var(--panel);
-            border: 1px solid var(--panel-b);
-            padding: 10px 12px;
-            border-radius: 14px;
-            text-align: center;
-         }
-         .pname {
-            font-weight: 900;
-         }
-         .pscore {
-            font-size: 13px;
-            color: var(--gold);
-            margin-top: 2px;
-         }
-         .backs {
-            display: flex;
-            gap: 0;
-            margin-left: -12px;
-         }
-         .back {
-            width: 28px;
-            height: 40px;
-            border-radius: 6px;
-            background: linear-gradient(135deg, #2c3e50, #34495e);
-            border: 1px solid #3498db;
-            margin-left: -12px;
-         }
+/* ---------- modals ---------- */
+.modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(6, 12, 11, 0.72); backdrop-filter: blur(3px); }
+.sheet { width: min(860px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: linear-gradient(180deg, #24393a, #1b2c2a); border: 1px solid var(--line); border-radius: 18px; padding: 22px clamp(16px, 3vw, 28px); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8); }
+.sheet.narrow { width: min(520px, 100%); }
+.sheet h2 { margin: 0 0 6px; font-size: 22px; }
+.sheet p { color: var(--ink-soft); margin: 0 0 12px; }
+.sheet .stamp { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(46px, 8vw, 66px); line-height: 1; color: var(--good); transform-origin: 30% 60%; animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.sheet .stamp.cut { color: var(--bad); }
+@keyframes stamp { from { transform: scale(1.8) rotate(-6deg); opacity: 0; } }
+.sd-sub { font-size: 15.5px; margin: 6px 0 16px !important; max-width: 62ch; }
+.sd-rows { display: grid; gap: 8px; }
+.sd-row { display: grid; grid-template-columns: minmax(110px, 1.2fr) auto 72px 86px 74px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.2); border: 1px solid transparent; }
+.sd-row.win { border-color: rgba(108, 192, 139, 0.6); background: rgba(108, 192, 139, 0.13); }
+.sd-row.lose { border-color: rgba(224, 100, 90, 0.6); background: rgba(224, 100, 90, 0.13); }
+.sd-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-name .role { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.sd-row.win .role { color: var(--good); }
+.sd-row.lose .role { color: var(--bad); }
+.sd-cards { display: flex; gap: 4px; }
+.sd-cards .card { animation: flipin 0.5s ease both; animation-delay: var(--d, 0s); }
+@keyframes flipin { from { transform: rotateY(90deg); opacity: 0.2; } }
+.sd-total, .sd-pts, .sd-score { text-align: right; font-variant-numeric: tabular-nums; }
+.sd-total small, .sd-pts small, .sd-score small { display: block; font-size: 11.5px; color: var(--ink-faint); font-weight: 600; }
+.sd-total b, .sd-score b { font-size: 18px; }
+.sd-pts b { font-size: 18px; }
+.sd-row.win .sd-pts b { color: var(--good); }
+.penalty { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 11.5px; font-weight: 800; vertical-align: 2px; }
+.sd-final { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sd-final h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; font-size: 34px; color: var(--marigold); }
+.sd-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.sd-foot .wait { margin-right: auto; color: var(--ink-soft); font-size: 14px; }
+.rules ol, .rules ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink); }
+.rules li { margin: 4px 0; }
+.rules h3 { margin: 16px 0 6px; font-size: 16px; }
+.sheet-close { float: right; }
 
-         .hand {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-            bottom: 24px;
-            display: flex;
-            gap: 12px;
-            z-index: 5;
-         }
-         .cardv {
-            width: var(--cardW);
-            height: var(--cardH);
-            aspect-ratio: 3/4;
-            background: #fff;
-            border-radius: 12px;
-            border: 2px solid #cbd5e1;
-            color: #111;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            font-size: clamp(18px, 2.2vw, 26px);
-            cursor: pointer;
-            transition: 0.16s;
-         }
-         .cardv.red {
-            color: #e74c3c;
-         }
-         .cardv.selected {
-            transform: translateY(-14px);
-            border-color: var(--gold);
-            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.25);
-         }
-         .cardv:active {
-            transform: translateY(-6px);
-         }
+/* ---------- toasts ---------- */
+.toasts { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 80; display: grid; gap: 8px; width: min(440px, calc(100% - 24px)); pointer-events: none; }
+.toast { background: #0f1b19; border: 1px solid var(--line); border-left: 4px solid var(--marigold); color: var(--ink); border-radius: 10px; padding: 10px 14px; font-size: 14px; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.8); animation: toastin 0.2s ease; }
+.toast.error { border-left-color: var(--bad); }
+@keyframes toastin { from { transform: translateY(-8px); opacity: 0; } }
 
-         .actions {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-            bottom: calc(var(--cardH) + 44px);
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            justify-content: center;
-            z-index: 4;
-         }
-         .act {
-            padding: 12px 16px;
-            border: none;
-            border-radius: 10px;
-            font-weight: 900;
-            cursor: pointer;
-            transition: opacity 0.1s;
-         }
-         .act.dis {
-            background: var(--err);
-            color: #fff;
-         }
-         .act.ds {
-            background: var(--blue);
-            color: #fff;
-         }
-         .act.dp {
-            background: var(--warn);
-            color: #fff;
-         }
-         .act.lk {
-            background: var(--ok);
-            color: #fff;
-         }
-         .act[disabled] {
-            opacity: 0.4;
-            filter: grayscale(0.5);
-            cursor: not-allowed;
-            pointer-events: none;
-         }
-         .hint {
-            width: 100%;
-            text-align: center;
-            font-size: 13px;
-            color: var(--muted);
-            margin-top: 6px;
-         }
+/* ---------- small screens ---------- */
+@media (max-width: 860px) {
+  .arena { grid-template-columns: 1fr; }
+  .scores { display: none; position: fixed; z-index: 30; right: 12px; top: 56px; width: min(300px, calc(100% - 24px)); max-height: 70dvh; }
+  .scores.open { display: block; }
+}
+@media (min-width: 861px) { #btnScores { display: none; } .rules-link { display: none; } }
+@media (max-width: 480px) { .rules-btn { display: none; } }
+@media (max-width: 720px) {
+  .modes { grid-template-columns: 1fr; }
+  .mode { padding: 0 0 6px; }
+  .mode + .mode { padding: 22px 0 0; margin-top: 20px; border-left: 0; border-top: 1px solid var(--line); }
+  .masthead { gap: 14px; }
+  .fan { width: 72px; height: 70px; }
+  .fan .card { --cw: 40px; left: 16px; }
+  .lobby-grid { grid-template-columns: 1fr; }
+  .code-tiles span { width: 40px; height: 50px; font-size: 26px; }
+  .topbar { padding: 8px 10px 4px; gap: 6px; }
+  .topbar .mark { display: none; }
+  .topbar .btn.small { padding: 6px 10px; min-height: 34px; }
+  .chip { padding: 5px 8px; font-size: 12.5px; }
+  .chip.opt { display: none; }
+  .arena { padding: 0 8px; }
+  .table-wrap .rail { border-radius: 40px; padding: 9px; }
+  .table-wrap .felt { border-radius: 32px; display: flex; flex-direction: column; min-height: 0; }
+  .seats { position: relative; inset: auto; display: flex; gap: 4px; overflow-x: auto; padding: 10px 14px 4px; scroll-snap-type: x mandatory; flex: none; }
+  .seat { position: relative; left: auto; top: auto; transform: none; width: 84px; flex: none; scroll-snap-align: start; }
+  .seat .av { width: 36px; height: 36px; font-size: 15px; }
+  .seat .backs { height: 18px; }
+  .seat .backs i { width: 12px; height: 17px; }
+  .center { position: relative; left: auto; top: auto; transform: none; margin: auto; padding: 6px 0; }
+  .logline { position: relative; left: auto; bottom: auto; transform: none; width: auto; padding: 0 14px 10px; font-size: 12.5px; }
+  .logline p:not(:last-child) { display: none; }
+  .me { padding: 4px 10px calc(10px + env(safe-area-inset-bottom)); }
+  .hand { min-height: calc(var(--cw-hand) * 1.4 + 14px); padding-top: 14px; }
+  :root { --cw-hand: clamp(64px, 21vw, 92px); --cw-pile: clamp(52px, 15vw, 70px); }
+  .actions { grid-template-columns: 1fr 1fr; }
+  .actions .btn { min-height: 48px; }
+  .actions .btn kbd { display: none; }
+  .actions.after .btn.endturn { grid-column: span 2; }
+  .sd-row { grid-template-columns: 1fr auto auto; grid-template-areas: 'name pts score' 'cards cards total'; row-gap: 8px; }
+  .sd-name { grid-area: name; }
+  .sd-cards { grid-area: cards; }
+  .sd-total { grid-area: total; }
+  .sd-pts { grid-area: pts; }
+  .sd-score { grid-area: score; }
+  #home { padding-top: 18px; }
+}
+@media (max-height: 640px) and (min-width: 721px) {
+  :root { --cw-hand: clamp(58px, 7vw, 80px); --cw-pile: clamp(50px, 5.6vw, 66px); }
+  .logline p:not(:last-child) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
 
-         .score {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 14px;
-            padding: 12px;
-            min-width: 240px;
-            z-index: 6;
-         }
-         .score h3 {
-            margin-bottom: 6px;
-            color: var(--gold);
-            text-align: center;
-         }
-         .srow {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 6px 8px;
-            border-radius: 8px;
-            margin: 4px 0;
-            background: rgba(255, 255, 255, 0.06);
-         }
-         .srow.lead {
-            background: rgba(46, 204, 113, 0.28);
-         }
-         .info {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: rgba(0, 0, 0, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 14px;
-            padding: 10px;
-            z-index: 6;
-         }
-         .info .turn {
-            color: var(--gold);
-            font-weight: 900;
-         }
-         .info .round {
-            color: #8ab4ff;
-            font-size: 13px;
-         }
-
-         .timer {
-            position: fixed;
-            right: 20px;
-            top: 20px;
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            border: 4px solid rgba(255, 215, 0, 0.28);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--gold);
-            font-weight: 900;
-            z-index: 1000;
-            background: rgba(0, 0, 0, 0.35);
-         }
-         .timer .ring {
-            position: absolute;
-            inset: -4px;
-            border-radius: 50%;
-            border: 4px solid transparent;
-            border-top-color: var(--gold);
-            animation: spin 1s linear infinite;
-         }
-         @keyframes spin {
-            to {
-               transform: rotate(360deg);
-            }
-         }
-
-         .modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.78);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 40;
-         }
-         .mc {
-            background: linear-gradient(135deg, var(--bg1), var(--bg2));
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            border-radius: 16px;
-            padding: 18px 16px;
-            width: min(920px, 92vw);
-            max-height: 82vh;
-            overflow: auto;
-         }
-         .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 14px;
-            margin-top: 14px;
-         }
-         .hbox {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 12px;
-            padding: 12px;
-         }
-         .hbox.win {
-            border-color: #2ecc71;
-            background: rgba(46, 204, 113, 0.22);
-         }
-         .hbox.pen {
-            border-color: #e74c3c;
-            background: rgba(231, 76, 60, 0.22);
-         }
-         .mini {
-            width: 46px;
-            height: 60px;
-            background: #fff;
-            border: 2px solid #cbd5e1;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            margin: 2px;
-            color: #111;
-         }
-         .mini.red {
-            color: #e74c3c;
-         }
-
-         .help {
-            position: fixed;
-            right: 22px;
-            bottom: 18px;
-            background: rgba(0, 0, 0, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-            padding: 8px 10px;
-            font-size: 13px;
-            z-index: 7;
-         }
-         .kbd {
-            display: inline-block;
-            padding: 2px 6px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            background: #fff;
-            color: #111;
-            font-weight: 800;
-            font-size: 12px;
-         }
-
-         @media (max-height: 720px) {
-            :root {
-               --pileW: clamp(78px, min(9vw, 12vh), 108px);
-               --cardW: clamp(58px, min(7.5vw, 10.5vh), 84px);
-               --handReserve: calc(var(--cardH) + 60px);
-            }
-            .center {
-               gap: clamp(8px, 1.2vw, 14px);
-            }
-         }
-         @media (max-height: 600px) {
-            :root {
-               --pileW: clamp(68px, min(8vw, 10vh), 96px);
-               --cardW: clamp(52px, min(6.5vw, 9.2vh), 76px);
-               --handReserve: calc(var(--cardH) + 54px);
-            }
-            .score {
-               min-width: 210px;
-            }
-         }
-      </style>
-   </head>
-   <body>
-      <!-- Connection status (Lobby only) -->
-      <div id="connBadge" class="badge top-right hidden">
-         <span id="connDot" class="dot err"></span>
-         <span id="connText">Disconnected</span>
+<!-- ============ HOME ============ -->
+<section id="home" class="screen">
+  <div class="home">
+    <header class="masthead">
+      <div class="fan" aria-hidden="true" id="fan"></div>
+      <div>
+        <h1 class="wordmark">Lakdi<small>लकड़ी</small></h1>
+        <p class="tagline">Three cards each. Throw high, keep low, and call Lakdi when you think your hand is the lowest at the table.</p>
       </div>
+    </header>
 
-      <!-- ===== LOBBY ===== -->
-      <section id="login" class="lobby">
-         <div class="lobby-card">
-            <div class="brand">
-               <div class="logo-sq"></div>
-               <h1>Lakdi</h1>
+    <div class="rail">
+      <div class="felt">
+        <label class="field name-row">
+          <span>Your name</span>
+          <input id="nameInput" class="input" maxlength="20" autocomplete="nickname" placeholder="Type your name" />
+        </label>
+
+        <div class="modes">
+          <section class="mode" aria-labelledby="cpuTitle">
+            <h2 id="cpuTitle">Play the computer</h2>
+            <p>Practice on your own. No internet needed.</p>
+            <div class="opts">
+              <label class="field"><span>Opponents</span>
+                <div class="stepper">
+                  <button type="button" id="cpuMinus" aria-label="Fewer opponents">−</button>
+                  <output id="cpuCount">3</output>
+                  <button type="button" id="cpuPlus" aria-label="More opponents">+</button>
+                </div>
+              </label>
+              <label class="field"><span>Skill</span>
+                <select id="cpuLevel" class="select">
+                  <option value="mixed">Mixed</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </label>
+              <label class="field"><span>Play to</span>
+                <select id="cpuEnd" class="select"><option value="200">200 points</option><option value="300">300 points</option></select>
+              </label>
+              <label class="field"><span>Turn timer</span>
+                <select id="cpuTimer" class="select"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="0">Off</option></select>
+              </label>
             </div>
+            <button id="btnCpu" class="btn primary big" style="width:100%">Start a game</button>
+          </section>
 
-            <div class="row">
-               <input
-                  id="name"
-                  class="input"
-                  placeholder="Enter your name"
-                  maxlength="20"
-               />
+          <section class="mode" aria-labelledby="netTitle">
+            <h2 id="netTitle">Play with friends</h2>
+            <p>Create a room and share the six-letter code, or join a friend's room.</p>
+            <div class="status" id="netStatus" data-s="idle" role="status"><span class="dot"></span><span id="netStatusText">Connecting to the game server…</span></div>
+            <button id="btnCreate" class="btn wood big" style="width:100%">Create a room</button>
+            <div class="join-row">
+              <input id="codeInput" class="input code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code" />
+              <button id="btnJoin" class="btn wood">Join room</button>
             </div>
-            <div class="row">
-               <button id="btnCPU" class="btn-lg btn-computer">
-                  🤖 Play vs Computer
-               </button>
-            </div>
-            <div class="sep">— OR —</div>
-            <div class="row">
-               <input
-                  id="room"
-                  class="input"
-                  placeholder="Room code (ABC123)"
-                  maxlength="6"
-               />
-            </div>
-            <div class="row" style="gap: 16px">
-               <button id="btnCreate" class="btn-lg btn-create" style="flex: 1">
-                  ✨ Create Room
-               </button>
-               <button id="btnJoin" class="btn-lg btn-join" style="flex: 1">
-                  🔗 Join Room
-               </button>
-            </div>
-            <div id="lmsg" class="msg status"></div>
-         </div>
-      </section>
-
-      <!-- ===== GAME ===== -->
-      <section id="game" class="wrap hidden">
-         <div class="info">
-            <div id="infTurn" class="turn">Your Turn</div>
-            <div id="infRound" class="round">Round 1</div>
-         </div>
-
-         <!-- Room code (multiplayer only) -->
-         <div id="roomBadge" class="badge top-left hidden">
-            Room: <span id="roomCode"></span>
-         </div>
-
-         <!-- Host-only Start button (only when phase === 'lobby') -->
-         <button
-            id="btnStart"
-            class="btn-lg btn-create hidden"
-            style="
-               position: absolute;
-               top: 20px;
-               right: 160px;
-               width: auto;
-               padding: 10px 14px;
-               border-radius: 10px;
-               z-index: 7;
-            "
-         >
-            ▶ Start Game
-         </button>
-
-         <div class="score">
-            <h3>Scores</h3>
-            <div id="scoreList"></div>
-         </div>
-
-         <div class="table">
-            <div id="seats" class="players"></div>
-
-            <div class="center">
-               <div id="pastPile" class="pile discard disabled">
-                  <div id="pastTop">Empty</div>
-                  <div class="title">Past (drawable)</div>
-               </div>
-               <div id="stockPile" class="pile stock clickable">
-                  <div>Stock</div>
-                  <div id="stockCount">0</div>
-                  <div class="title">Always draw</div>
-               </div>
-               <div id="immPile" class="pile discard disabled">
-                  <div id="immTop">—</div>
-                  <div class="title">Immediate (yours)</div>
-               </div>
-            </div>
-
-            <div id="timer" class="timer hidden">
-               <div class="ring"></div>
-               <span id="tleft">30</span>
-            </div>
-
-            <div class="actions">
-               <button id="btnDiscard" class="act dis" disabled>Discard</button>
-               <button id="btnDrawS" class="act ds" disabled>Draw Stock</button>
-               <button id="btnDrawP" class="act dp" disabled>Draw Past</button>
-               <button id="btnLakdi" class="act lk" disabled>Call Lakdi</button>
-               <div id="hint" class="hint"></div>
-            </div>
-
-            <div id="hand" class="hand"></div>
-         </div>
-
-         <div class="help">
-            <span class="kbd">1</span>/<span class="kbd">2</span>/<span
-               class="kbd"
-               >3</span
-            >
-            select · <span class="kbd">D</span> discard ·
-            <span class="kbd">S</span> stock · <span class="kbd">F</span> past ·
-            <span class="kbd">L</span> Lakdi
-         </div>
-      </section>
-
-      <!-- Cut challenge modal -->
-      <div id="challenge" class="modal hidden">
-         <div class="mc">
-            <h2>Lakdi declared by <span id="declName"></span></h2>
-            <div
-               id="declCards"
-               style="display: flex; flex-wrap: wrap; margin: 12px 0"
-            ></div>
-            <div style="text-align: center">
-               <button
-                  id="btnCut"
-                  class="btn-lg btn-create"
-                  style="
-                     width: auto;
-                     padding: 10px 14px;
-                     border-radius: 10px;
-                     margin-right: 10px;
-                  "
-               >
-                  Call Cut
-               </button>
-               <button
-                  id="btnLet"
-                  class="btn-lg btn-computer"
-                  style="width: auto; padding: 10px 14px; border-radius: 10px"
-               >
-                  Let it stand
-               </button>
-            </div>
-         </div>
+            <label class="check"><input type="checkbox" id="spectateChk" /> Join to watch only</label>
+          </section>
+        </div>
+        <p id="homeMsg" class="msg" role="alert"></p>
       </div>
+    </div>
+    <div class="home-foot">
+      <button class="link" data-open="rulesModal">How to play</button>
+      <span class="msg" id="serverNote" style="margin:0"></span>
+    </div>
+  </div>
+</section>
 
-      <!-- Round results -->
-      <div id="cut" class="modal hidden">
-         <div class="mc">
-            <h2>Round Results</h2>
-            <div id="handsGrid" class="grid"></div>
-            <div style="text-align: center; margin-top: 8px">
-               <button
-                  id="btnNext"
-                  class="btn-lg btn-join"
-                  style="width: auto; padding: 10px 14px; border-radius: 10px"
-               >
-                  Continue
-               </button>
+<!-- ============ LOBBY ============ -->
+<section id="lobby" class="screen hidden">
+  <div class="lobby">
+    <div class="rail">
+      <div class="felt">
+        <div class="lobby-head">
+          <div>
+            <h2>Room code</h2>
+            <div class="code-tiles" id="lbTiles" aria-live="polite"></div>
+            <div class="invite">
+              <button class="btn small" id="btnCopyCode">Copy code</button>
+              <button class="btn small ghost" id="btnCopyLink">Copy invite link</button>
             </div>
-         </div>
-      </div>
+          </div>
+          <button class="link" data-open="rulesModal">How to play</button>
+        </div>
 
-      <!-- Game over -->
-      <div id="over" class="modal hidden">
-         <div class="mc">
-            <h2>Game Over</h2>
-            <div id="finalRes" style="margin: 10px 0 14px"></div>
-            <div style="text-align: center">
-               <button
-                  id="btnNew"
-                  class="btn-lg btn-join"
-                  style="width: auto; padding: 10px 14px; border-radius: 10px"
-               >
-                  New Game
-               </button>
+        <div class="lobby-grid">
+          <div>
+            <h3>Players <small id="lbCount"></small></h3>
+            <ul class="plist" id="lbPlayers"></ul>
+            <div id="lbSpecWrap" class="hidden" style="margin-top:14px">
+              <h3>Watching</h3>
+              <ul class="plist" id="lbSpecs"></ul>
             </div>
-         </div>
+          </div>
+          <div>
+            <h3>Table settings</h3>
+            <div class="settings">
+              <div class="row2">
+                <label class="field"><span>Max players</span><select id="setMax" class="select"></select></label>
+                <label class="field"><span>Play to</span><select id="setEnd" class="select"><option value="200">200 points</option><option value="300">300 points</option></select></label>
+              </div>
+              <div class="row2">
+                <label class="field"><span>Turn timer</span><select id="setTimer" class="select"><option value="30">30 seconds</option><option value="45">45 seconds</option></select></label>
+                <label class="check" style="align-self:end;margin:0 0 10px"><input type="checkbox" id="setSpec" /> Allow spectators</label>
+              </div>
+              <div id="lbAddBot">
+                <span style="font-size:13px;color:var(--ink-soft);font-weight:600">Add a computer player</span>
+                <div class="addbot">
+                  <select id="botLevel" class="select"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+                  <button class="btn small wood" id="btnAddBot">Add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-foot">
+          <button class="btn ghost" id="btnLobbyLeave">Leave room</button>
+          <span class="wait" id="lbWait"></span>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost hidden" id="btnSeat">Take a seat</button>
+            <button class="btn ghost hidden" id="btnWatch">Watch instead</button>
+            <button class="btn primary big" id="btnStart">Start game</button>
+          </div>
+        </div>
       </div>
+    </div>
+  </div>
+</section>
 
-      <!-- Socket.IO (CDN) -->
-      <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<!-- ============ TABLE ============ -->
+<section id="table" class="screen hidden">
+  <header class="topbar">
+    <div class="left">
+      <span class="mark">Lakdi</span>
+      <button class="chip" id="tbMode" title="Copy room code"></button>
+      <span class="chip" id="tbRound"></span>
+      <span class="chip opt" id="tbTarget"></span>
+    </div>
+    <div class="right">
+      <button class="btn small ghost" id="btnScores" aria-expanded="false" aria-controls="scorePanel">Scores</button>
+      <button class="btn small ghost rules-btn" data-open="rulesModal">Rules</button>
+      <button class="btn small ghost" id="btnLeave">Leave</button>
+    </div>
+  </header>
 
-      <script>
-         /* ---------- Helpers ---------- */
-         const $ = (id) => document.getElementById(id);
-         // Logical Gap Fix: More accurate Lakdi calling condition
-         function canCallLakdi() {
-             // Example rule: Can call Lakdi if the total sum of cards in hand is 6 or less.
-             // This is a placeholder; actual game rules may vary.
-             return sum(S.myHand) <= 6;
-         }
-         const sym = {
-            hearts: "♥",
-            diamonds: "♦",
-            clubs: "♣",
-            spades: "♠",
-         };
-         const isRed = (s) => s === "hearts" || s === "diamonds";
-         const v = (r) =>
-            r === "A"
-               ? 1
-               : r === "J"
-                 ? 11
-                 : r === "Q"
-                   ? 12
-                   : r === "K"
-                     ? 13
-                     : parseInt(r, 10);
-         const sum = (hand) => hand.reduce((a, c) => a + v(c.rank), 0);
-         const label = (c) => (c ? `${c.rank}${sym[c.suit]}` : "");
-         function lobbyMsg(msg, type = "status") {
-            const el = $("lmsg");
-            el.textContent = msg;
-            el.className = `msg ${type === "error" ? "error" : "status"}`;
-         }
+  <div class="arena">
+    <div class="table-wrap">
+      <div class="rail">
+        <div class="felt" id="felt">
+          <div class="seats" id="seats"></div>
+          <div class="center">
+            <div class="pile">
+              <button class="pile-slot" id="stockBtn" aria-label="Draw from the stock">
+                <span class="stack"><span class="card back pile-size"></span><span class="card back pile-size"></span><span class="card back pile-size"></span></span>
+                <span class="count" id="stockCount">0</span>
+              </button>
+              <span class="label">Stock</span>
+            </div>
+            <div class="pile">
+              <button class="pile-slot" id="pileBtn" aria-label="Discard pile"></button>
+              <span class="label" id="pileLabel">Discard pile</span>
+            </div>
+            <div class="pile hidden" id="thrownWrap">
+              <div class="thrown" id="thrown"></div>
+              <span class="label" id="thrownLabel">Just thrown</span>
+            </div>
+          </div>
+          <div class="logline" id="logline" aria-live="polite"></div>
+          <div class="banner hidden" id="banner"></div>
+        </div>
+      </div>
+    </div>
+    <aside class="scores" id="scorePanel" aria-label="Scores">
+      <h3>Scores</h3>
+      <p class="target" id="scoreTarget"></p>
+      <ol class="slist" id="scoreList"></ol>
+      <button class="link rules-link" data-open="rulesModal" style="margin-top:10px">How to play</button>
+    </aside>
+  </div>
 
-         /* ---------- Socket ---------- */
-         const SOCKET_URL = "https://lakdi.onrender.com";
-         const socket = io(SOCKET_URL, {
-            path: "/socket.io",
-            transports: ["websocket"],
-         });
+  <footer class="me" id="me">
+    <div class="me-row">
+      <div class="me-id">
+        <span class="av" id="meAv"></span>
+        <div><b id="meName"></b><small id="meScore"></small></div>
+      </div>
+      <div class="me-right">
+        <div class="clock hidden" id="myClock" aria-label="Time left">
+          <svg class="ring" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="19" pathLength="100" style="stroke-dashoffset:0"/><circle class="live" cx="22" cy="22" r="19" pathLength="100"/></svg>
+          <span id="myClockText"></span>
+        </div>
+        <div class="me-total"><small>Your total</small><b id="meTotal">0</b></div>
+      </div>
+    </div>
+    <div class="hand" id="hand" aria-label="Your hand"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+    <div class="actions" id="actions">
+      <button class="btn" id="aDiscard">Discard <kbd>D</kbd></button>
+      <button class="btn wood" id="aStock">Draw stock <kbd>S</kbd></button>
+      <button class="btn wood" id="aPile">Take from pile <kbd>F</kbd></button>
+      <button class="btn primary" id="aLakdi" title="Available from your second turn">Call Lakdi <kbd>L</kbd></button>
+      <button class="btn ghost endturn hidden" id="aEnd">End turn <kbd>E</kbd></button>
+    </div>
+  </footer>
+  <div class="watching hidden" id="watching">You're watching. Hands stay hidden until someone calls Lakdi.</div>
+</section>
 
-         /* ---------- Local state (client view) ---------- */
-         let MODE = "demo";
-         const S = {
-            players: [],
-            myId: null,
-            myName: null,
-            roomCode: null,
-            turn: null,
-            round: 1,
-            deck: [],
-            stockCount: 0,
-            myHand: [],
-            selected: [],
-            pastTop: null,
-            immCards: [],
-            firstTurn: true,
-            hasDiscarded: false,
-            hasDrawn: false,
-            endThreshold: 200,
-            isSingle: false,
-            ais: [],
-            phase: "lobby",
-            isHost: false,
-         };
+<!-- ============ MODALS ============ -->
+<div class="modal hidden" id="sdModal" role="dialog" aria-modal="true" aria-labelledby="sdStamp">
+  <div class="sheet">
+    <h2 class="stamp" id="sdStamp">Lakdi!</h2>
+    <p class="sd-sub" id="sdSub"></p>
+    <div class="sd-rows" id="sdRows"></div>
+    <div class="sd-final hidden" id="sdFinal"></div>
+    <div class="sd-foot">
+      <span class="wait" id="sdWait"></span>
+      <button class="btn ghost hidden" id="sdLeave">Leave</button>
+      <button class="btn ghost hidden" id="sdHome">Back to start</button>
+      <button class="btn primary hidden" id="sdLobby">Back to lobby</button>
+      <button class="btn primary hidden" id="sdAgain">Play again</button>
+      <button class="btn primary hidden" id="sdNext">Next round</button>
+    </div>
+  </div>
+</div>
 
-         /* ---------- Autoplay helpers ---------- */
-         if (typeof S._autoInjected === "undefined") {
-            S._autoInjected = true;
-            S._autoDrawAfterDiscard = false;
-            S._timerId = null;
+<div class="modal hidden" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="sheet narrow rules">
+    <button class="btn small ghost sheet-close" data-close>Close</button>
+    <h2 id="rulesTitle">How to play Lakdi</h2>
+    <p>Everyone gets 3 cards. The goal is the lowest total. A is 1, number cards are worth their number, J is 11, Q is 12 and K is 13.</p>
+    <h3>Your turn</h3>
+    <ol>
+      <li>Throw one card, or two or three cards of the same rank (two 7s, three 9s). Runs like 4-5-6 don't count.</li>
+      <li>Then draw exactly one card: from the stock, or the top card of the discard pile. You can't take back what you just threw.</li>
+    </ol>
+    <p>Throwing a pair or three of a kind shrinks your hand, since you only draw one card back.</p>
+    <h3>Calling Lakdi</h3>
+    <ul>
+      <li>From your second turn of the round, call Lakdi at the start of your turn, or right after you draw.</li>
+      <li>Everyone shows their hand. If you have the lowest total, you score 0 and everyone else adds their total.</li>
+      <li>Cut: the first player after you with an equal or lower total cuts you. They score 0, you add your total plus 50, and everyone else adds their total.</li>
+    </ul>
+    <h3>Everything else</h3>
+    <ul>
+      <li>One deck for every 6 players.</li>
+      <li>When the stock runs out, the discard pile (except its top card) is shuffled into a new stock.</li>
+      <li>If your timer runs out, your highest card is thrown and you draw from the stock.</li>
+      <li>The game ends when someone reaches 200 (or 300). Lowest score wins.</li>
+    </ul>
+    <p>Keyboard: 1, 2, 3 pick cards. D discard, S stock, F take from pile, L Lakdi, E end turn.</p>
+  </div>
+</div>
 
-            function onTurnChanged() {
-               if (!S.phase || S.phase !== "playing") { 
-                  stopTimer(); 
-                  return; 
-               }
-               if (S.turn !== S.myId) { 
-                  stopTimer(); 
-                  return; 
-               }
-               startTimer(30);
-            }
+<div class="modal hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="sheet narrow">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="sd-foot">
+      <button class="btn ghost" id="confirmNo">Stay</button>
+      <button class="btn danger" id="confirmYes">Leave</button>
+    </div>
+  </div>
+</div>
 
-            function startTimer(seconds = 30) {
-               const el = document.getElementById("timer");
-               const t = document.getElementById("tleft");
-               if (!el || !t) return;
-               stopTimer();
-               el.classList.remove("hidden");
-               let n = seconds;
-               t.textContent = n;
-               S._timerId = setInterval(() => {
-                  n -= 1;
-                  t.textContent = n;
-                  if (n <= 0) {
-                     stopTimer();
-                     el.classList.add("hidden");
-                     autoPlayTurn();
-                  }
-               }, 1000);
-            }
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
-            function stopTimer() {
-               if (S._timerId) {
-                  clearInterval(S._timerId);
-                  S._timerId = null;
-               }
-               const el = document.getElementById("timer");
-               if (el) el.classList.add("hidden");
-            }
+<script>
+  /* Where online games are hosted. Pages served by the Lakdi server use their own address;
+     copies on GitHub Pages or opened as a file use this one. Override with ?server=URL. */
+  window.LAKDI_DEFAULT_SERVER = 'https://lakdi.onrender.com';
+</script>
+<script src="lakdi-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const L = window.Lakdi;
+  if (!L) {
+    document.getElementById('homeMsg').textContent = 'lakdi-engine.js did not load. Keep it in the same folder as this page.';
+    return;
+  }
 
-            function pickHighestRankIndex(hand) {
-               if (!hand || !hand.length) return -1;
-               const order = { "A":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,"J":11,"Q":12,"K":13 };
-               let best = 0, bestVal = -1;
-               hand.forEach((c,i) => {
-                  const v = order[c.rank] ?? 0;
-                  if (v > bestVal) { bestVal = v; best = i; }
-               });
-               return best;
-            }
+  /* ================= setup ================= */
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    sget(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
+    sset(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const params = new URLSearchParams(location.search);
+  const SERVER_URL = (function () {
+    const q = params.get('server');
+    if (q) return q.replace(/\/$/, '');
+    if (!/^https?:$/.test(location.protocol)) return window.LAKDI_DEFAULT_SERVER;
+    if (/\.github\.io$/i.test(location.hostname)) return window.LAKDI_DEFAULT_SERVER;
+    return location.origin;
+  })();
+  const SAME_ORIGIN = /^https?:$/.test(location.protocol) && SERVER_URL === location.origin;
 
-            function drawFromStock() {
-               const btn = document.getElementById("btnDrawS");
-               if (btn && !btn.disabled) btn.click();
-            }
+  const AV_COLORS = ['#c46b4a', '#5e8c6a', '#4d7ea8', '#a7833a', '#8a6bb0', '#b0566e', '#3f8f8c', '#7c7f3b'];
+  function avColor(name) {
+    let h = 0;
+    for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return AV_COLORS[h % AV_COLORS.length];
+  }
+  const initial = (name) => esc((String(name).trim()[0] || '?').toUpperCase());
+  const RING = '<svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" pathLength="100"/></svg>';
 
-            function doDiscard() {
-               const btn = document.getElementById("btnDiscard");
-               if (btn && !btn.disabled) btn.click();
-            }
+  function toast(text, kind) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (kind === 'error' ? ' error' : '');
+    el.textContent = text;
+    $('toasts').appendChild(el);
+    setTimeout(() => el.remove(), kind === 'error' ? 4200 : 3000);
+    while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+  }
 
-            function autoPlayTurn() {
-               if (MODE !== "net" || S.turn !== S.myId) return;
-               
-               if (S.hasDiscarded && !S.hasDrawn) {
-                  drawFromStock();
-                  return;
-               }
-               
-               if (!S.hasDiscarded) {
-                  const idx = pickHighestRankIndex(S.myHand);
-                  if (idx !== -1) {
-                     S.selected = [idx];
-                     S._autoDrawAfterDiscard = true;
-                     doDiscard();
-                  }
-               }
-            }
-         }
+  async function copyText(text, done) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(done);
+    } catch (e) {
+      window.prompt('Copy this:', text);
+    }
+  }
 
-         let PENDING = null;
-         let LAST_STATE = null;
+  /* ================= cards ================= */
+  const C = { l: 35, m: 50, r: 65 };
+  const SIDES = (rows) => rows.flatMap((y) => [[C.l, y], [C.r, y]]);
+  const PIPS = {
+    2: [[C.m, 24], [C.m, 76]],
+    3: [[C.m, 24], [C.m, 50], [C.m, 76]],
+    4: SIDES([24, 76]),
+    5: [...SIDES([24, 76]), [C.m, 50]],
+    6: SIDES([24, 50, 76]),
+    7: [...SIDES([24, 50, 76]), [C.m, 37]],
+    8: [...SIDES([24, 50, 76]), [C.m, 37], [C.m, 63]],
+    9: [...SIDES([24, 41.5, 58.5, 76]), [C.m, 50]],
+    10: [...SIDES([24, 41.5, 58.5, 76]), [C.m, 32.5], [C.m, 67.5]],
+  };
+  const SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+  const RANK_NAME = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
+  function cardHTML(c, cls, style) {
+    const sym = L.SUIT_SYMBOL[c.suit];
+    const red = L.isRed(c) ? ' red' : '';
+    const simple = / (mini|simple)/.test(' ' + (cls || ''));
+    const court = c.rank === 'J' || c.rank === 'Q' || c.rank === 'K';
+    let mid;
+    if (court && !simple) mid = `<span class="court"><b>${c.rank}</b><i>${sym}</i></span>`;
+    else if (simple || c.rank === 'A') mid = `<span class="one${c.rank === 'A' && !simple ? ' ace' : ''}">${sym}</span>`;
+    else mid = PIPS[c.rank].map(([x, y]) => `<span class="pip${y > 50 ? ' flip' : ''}" style="left:${x}%;top:${y}%">${sym}</span>`).join('');
+    const label = `${RANK_NAME[c.rank] || c.rank} of ${SUIT_NAME[c.suit]}`;
+    return `<span class="card${red}${simple ? ' simple' : ''} ${cls || ''}"${style ? ` style="${style}"` : ''} role="img" aria-label="${label}"><span class="idx tl"><b>${c.rank}</b><i>${sym}</i></span><span class="idx br"><b>${c.rank}</b><i>${sym}</i></span><span class="mid">${mid}</span></span>`;
+  }
+  const sortHand = (h) => h.slice().sort((a, b) => L.cardValue(a.rank) - L.cardValue(b.rank) || a.suit.localeCompare(b.suit));
 
-         /* ---------- Single-player (AI) ---------- */
-         class AI {
-            constructor(id, name, level = "medium") {
-               this.id = id;
-               this.name = name;
-               this.level = level;
-               this.hand = [];
-               this.score = 0;
-            }
-            val(r) {
-               return v(r);
-            }
-            total() {
-               return this.hand.reduce((a, c) => a + this.val(c.rank), 0);
-            }
-            chooseDiscard() {
-               const h = this.hand;
-               if (!h.length) return [0];
-               if (this.level === "easy")
-                  return [Math.floor(Math.random() * h.length)];
-               const map = {};
-               h.forEach((c, i) => {
-                  (map[c.rank] ??= []).push(i);
-               });
-               let best = [0],
-                  bestLen = 1,
-                  bestRank = "A";
-               for (const [r, ix] of Object.entries(map)) {
-                  if (
-                     ix.length > bestLen ||
-                     (ix.length === bestLen && this.val(r) > this.val(bestRank))
-                  ) {
-                     best = ix.slice(0, Math.min(3, ix.length));
-                     bestLen = best.length;
-                     bestRank = r;
-                  }
-               }
-               if (this.level === "hard") {
-                  let bestChoice = best,
-                     bestRemain = 1e9;
-                  for (let i = 0; i < h.length; i++) {
-                     const rem = h
-                        .filter((_, j) => j !== i)
-                        .reduce((a, c) => a + this.val(c.rank), 0);
-                     if (rem < bestRemain) {
-                        bestRemain = rem;
-                        bestChoice = [i];
-                     }
-                  }
-                  for (const [r, ix] of Object.entries(map)) {
-                     const use = ix.slice(0, Math.min(3, ix.length));
-                     const rem = h
-                        .filter((_, j) => !use.includes(j))
-                        .reduce((a, c) => a + this.val(c.rank), 0);
-                     if (rem < bestRemain) {
-                        bestRemain = rem;
-                        bestChoice = use;
-                     }
-                  }
-                  return bestChoice;
-               }
-               return best;
-            }
-            chooseDraw(past) {
-               if (!past) return "stock";
-               const dv = this.val(past.rank),
-                  t = this.total();
-               if (this.level === "easy")
-                  return Math.random() < 0.5 ? "stock" : "past";
-               if (this.level === "medium") return dv <= 4 ? "past" : "stock";
-               return dv < 6 && t > 10 ? "past" : "stock";
-            }
-            wantLakdi() {
-               const t = this.total();
-               if (this.level === "easy") return t <= 8;
-               if (this.level === "medium") return t <= 6;
-               return t <= 5;
-            }
-         }
+  /* ================= app state ================= */
+  const app = {
+    session: null,
+    snap: null,
+    screen: 'home',
+    selected: [],
+    lakdiArmedUntil: 0,
+    prevHand: null,
+    prevTop: null,
+    prevRound: null,
+    sdKey: null,
+    lastDelta: {},
+    deadline: null,
+    deadlineTotal: 0,
+    nextAt: null,
+    busy: false,
+    dragging: false,
+    renderQueued: false,
+  };
 
-         /* =============== RENDERING (shared) =============== */
-         function calcAngles(n) {
-            if (n <= 1) return [0];
-            if (n === 2) return [-45, 45];
-            if (n === 3) return [-70, 0, 70];
-            const start = -75,
-               end = 75,
-               step = (end - start) / (n - 1),
-               arr = [];
-            for (let i = 0; i < n; i++) arr.push(start + i * step);
-            return arr;
-         }
-         function placeSeat(div, deg) {
-            const cx = 50,
-               cy = 36,
-               r = 24;
-            const rad = (deg * Math.PI) / 180,
-               x = cx + r * Math.sin(rad),
-               y = cy - r * Math.cos(rad);
-            const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
-            div.style.left = clamp(x, 8, 92) + "%";
-            div.style.top = clamp(y, 10, 46) + "%";
-         }
-         function renderSeats() {
-            const wrap = $("seats");
-            wrap.innerHTML = "";
-            const others = S.players.filter((p) => p.id !== S.myId);
-            const ang = calcAngles(others.length);
-            others.forEach((p, i) => {
-               const s = document.createElement("div");
-               s.className = `seat ${S.turn === p.id ? "active" : ""}`;
-               const backs = MODE === "net" ? p.cardCount ?? 3 : 3;
-               s.innerHTML = `<div class="pinfo"><div class="pname">${p.name}${p.isHost ? " 👑" : ""}</div><div class="pscore">${p.score || 0} pts</div></div>
-                 <div class="backs">${Array(backs)
-                    .fill(0)
-                    .map(() => '<div class="back"></div>')
-                    .join("")}</div>`;
-               placeSeat(s, ang[i]);
-               $("seats").appendChild(s);
-            });
-         }
-         window.addEventListener("resize", renderSeats);
+  function scheduleRender() {
+    if (app.renderQueued) return;
+    app.renderQueued = true;
+    const run = () => {
+      app.renderQueued = false;
+      renderNow();
+    };
+    if (document.hidden) setTimeout(run, 0);
+    else requestAnimationFrame(run);
+  }
 
-         function renderHand() {
-            const wrap = $("hand");
-            wrap.innerHTML = "";
-            S.myHand.forEach((c, i) => {
-               const d = document.createElement("div");
-               d.className = `cardv ${isRed(c.suit) ? "red" : ""} ${S.selected.includes(i) ? "selected" : ""}`;
-               d.textContent = label(c);
-               d.onclick = () => select(i);
-               wrap.appendChild(d);
-            });
-         }
-         function renderScores() {
-            const list = $("scoreList");
-            list.innerHTML = "";
-            const min = Math.min(...S.players.map((p) => p.score || 0));
-            [...S.players]
-               .sort((a, b) => (a.score || 0) - (b.score || 0))
-               .forEach((p) => {
-                  const row = document.createElement("div");
-                  row.className = `srow ${p.score === min ? "lead" : ""}`;
-                  row.innerHTML = `<span>${p.name}${p.isHost ? " 👑" : ""}</span><span>${p.score || 0}</span>`;
-                  list.appendChild(row);
-               });
-         }
-         function renderPiles() {
-            $("stockCount").textContent = S.stockCount;
-            $("immTop").textContent = S.immCards.length
-               ? S.immCards.map(label).join(" ")
-               : "—";
-            $("pastTop").textContent = S.pastTop ? label(S.pastTop) : "Empty";
-            const pastOK =
-               S.turn === S.myId &&
-               S.hasDiscarded &&
-               !S.hasDrawn &&
-               !!S.pastTop;
-            $("pastPile").classList.toggle("clickable", pastOK);
-            $("pastPile").classList.toggle("disabled", !pastOK);
-            $("immPile").classList.toggle("disabled", true);
-         }
-         function renderInfo() {
-            $("infTurn").textContent =
-               S.turn === S.myId
-                  ? "Your Turn"
-                  : `${(S.players.find((p) => p.id === S.turn) || { name: "—" }).name}'s Turn`;
-            $("infRound").textContent = `Round ${S.round}`;
-         }
-         function updateButtons() {
-            const myTurn = S.turn === S.myId;
-            $("btnDiscard").disabled = !(
-               myTurn &&
-               !S.hasDiscarded &&
-               validDiscard()
-            );
-            const canDraw = myTurn && S.hasDiscarded && !S.hasDrawn;
-            $("btnDrawS").disabled = !canDraw;
-            $("btnDrawP").disabled = !(canDraw && !!S.pastTop);
-            const canLakdi =
-               myTurn &&
-               !S.hasDiscarded &&
-               canCallLakdi() && // Logical Gap Fix: Use more specific Lakdi condition
-               !S.firstTurn;
-            $("btnLakdi").disabled = !canLakdi;
-            const hint = $("hint");
-            if (!myTurn) hint.textContent = "Waiting for other players…";
-            else if (!S.hasDiscarded)
-               hint.textContent = S.firstTurn
-                  ? "Select 1–3 same-rank cards and Discard."
-                  : "Select 1–3 same-rank cards and Discard — or Call Lakdi.";
-            else if (!S.hasDrawn)
-               hint.textContent = S.pastTop
-                  ? "Draw from Stock or Past."
-                  : "Draw from Stock.";
-            else hint.textContent = "";
+  /* ================= local game (vs computer) ================= */
+  const CPU_NAMES = ['Asha', 'Ravi', 'Meera', 'Kabir', 'Zoya', 'Arjun', 'Tara', 'Vikram'];
+  class LocalSession {
+    constructor(o) {
+      this.kind = 'local';
+      this.o = o;
+      const names = L.shuffle(CPU_NAMES.slice());
+      const mix = ['easy', 'medium', 'hard'];
+      this.players = [{ id: 'you', name: o.name }];
+      for (let i = 0; i < o.count; i++)
+        this.players.push({ id: 'cpu' + i, name: names[i], isBot: true, level: o.level === 'mixed' ? mix[i % 3] : o.level });
+      this.newGame();
+    }
+    newGame() {
+      if (this.game) this.game.dispose();
+      this.game = new L.Game({
+        players: this.players,
+        endThreshold: this.o.end,
+        turnSeconds: this.o.timer,
+        nextRoundSeconds: 0,
+        onChange: () => scheduleRender(),
+      });
+    }
+    start() { this.game.startRound(); }
+    snapshot() {
+      const g = this.game;
+      return {
+        mode: 'local',
+        phase: 'game',
+        you: { id: 'you', name: this.o.name, isHost: true, isSpectator: false },
+        settings: { endThreshold: this.o.end, turnSeconds: this.o.timer },
+        seats: g.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, level: p.level, connected: true, isHost: false })),
+        spectators: [],
+        game: g.view('you'),
+      };
+    }
+    async send(action, d) {
+      const g = this.game;
+      switch (action) {
+        case 'discard': return g.discard('you', d.cardIds);
+        case 'draw': return g.draw('you', d.source);
+        case 'call_lakdi': return g.callLakdi('you');
+        case 'end_turn': return g.endTurn('you');
+        case 'ready_next': return g.markReady('you');
+        case 'play_again': this.newGame(); this.start(); return { ok: true };
+        default: return { ok: false, error: 'That is not available against the computer.' };
+      }
+    }
+    leave() { this.game.dispose(); }
+  }
 
-            const inLobby = $("login").classList.contains("hidden") === false;
-            $("connBadge").classList.toggle("hidden", !inLobby);
-            const showRoomBadge = MODE === "net" && !inLobby;
-            $("roomBadge").classList.toggle("hidden", !showRoomBadge);
-            $("roomCode").textContent = S.roomCode || "";
-            $("btnStart").classList.toggle(
-               "hidden",
-               !(MODE === "net" && S.isHost && S.phase === "lobby"),
-            );
+  /* ================= online ================= */
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  async function loadSocketIo() {
+    if (typeof window.io === 'function') return true;
+    const cdn = ['https://cdn.socket.io/4.8.1/socket.io.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js'];
+    const own = SERVER_URL + '/socket.io/socket.io.js';
+    const order = SAME_ORIGIN ? [own, ...cdn] : [...cdn, own];
+    for (const src of order) {
+      try {
+        await loadScript(src);
+        if (typeof window.io === 'function') return true;
+      } catch (e) { /* try the next source */ }
+    }
+    return false;
+  }
 
-            renderPiles();
-         }
+  const STATUS_TEXT = {
+    idle: 'Connecting to the game server…',
+    connecting: 'Connecting to the game server…',
+    waking: 'Waking the game server up. Free hosting can take up to a minute the first time.',
+    online: 'Game server is online.',
+    offline: 'Lost connection to the game server. Reconnecting…',
+    unavailable: 'Online play could not load. Check your internet connection and reload.',
+  };
 
-         /* ---------- selection ---------- */
-         function select(i) {
-            if (S.turn !== S.myId || S.hasDiscarded) return;
-            const k = S.selected.indexOf(i);
-            if (k > -1) S.selected.splice(k, 1);
-            else {
-               if (S.selected.length) {
-                  const r0 = S.myHand[S.selected[0]].rank;
-                  if (S.myHand[i].rank !== r0) S.selected = [];
-               }
-               if (S.selected.length < 3) S.selected.push(i);
-            }
-            renderHand();
-            updateButtons();
-         }
-         function validDiscard() {
-            if (!S.selected.length || S.selected.length > 3) return false;
-            const r0 = S.myHand[S.selected[0]].rank;
-            return S.selected.every((ix) => S.myHand[ix].rank === r0);
-         }
+  const net = {
+    socket: null,
+    status: 'idle',
+    everConnected: false,
+    lastState: null,
+    loading: null,
+    async ensure() {
+      if (this.socket) return true;
+      if (!this.loading) this.loading = loadSocketIo();
+      const ok = await this.loading;
+      if (!ok) {
+        this.setStatus('unavailable');
+        return false;
+      }
+      if (this.socket) return true;
+      this.setStatus('connecting');
+      const s = window.io(SERVER_URL, { reconnectionDelay: 800, reconnectionDelayMax: 5000, timeout: 20000 });
+      this.socket = s;
+      s.on('connect', () => {
+        this.everConnected = true;
+        this.setStatus('online');
+        this.resumeIfSaved();
+      });
+      s.on('disconnect', () => this.setStatus('offline'));
+      s.on('connect_error', () => this.setStatus(this.everConnected ? 'offline' : 'waking'));
+      s.on('room_state', (snap) => {
+        this.lastState = snap;
+        if (app.session && app.session.kind === 'online') app.session.receive(snap);
+      });
+      s.on('player_joined', (d) => { if (onlineActive()) toast(`${d.name} ${d.spectator ? 'is watching' : 'joined'}`); });
+      s.on('player_left', (d) => {
+        if (!onlineActive()) return;
+        if (d.reason === 'left' && app.snap && app.snap.phase === 'game') toast(`${d.name} left. A computer player took the seat.`);
+        else if (d.reason !== 'disconnected' || app.snap?.phase === 'lobby') toast(`${d.name} left the room`);
+      });
+      s.on('removed', (d) => {
+        if (!onlineActive()) return;
+        store.sset('lakdi.room', null);
+        goHome();
+        toast(d.message || 'You were removed from the room.', 'error');
+      });
+      s.on('error', (d) => toast((d && d.message) || 'The server reported an error.', 'error'));
+      return true;
+    },
+    setStatus(st) {
+      this.status = st;
+      const el = $('netStatus');
+      el.dataset.s = st;
+      $('netStatusText').textContent = STATUS_TEXT[st] || '';
+      if (app.screen === 'table' || app.screen === 'lobby') scheduleRender();
+    },
+    waitConnected(ms) {
+      return new Promise((resolve) => {
+        if (this.socket && this.socket.connected) return resolve(true);
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+          if (this.socket && this.socket.connected) { clearInterval(iv); resolve(true); }
+          else if (Date.now() - t0 > ms) { clearInterval(iv); resolve(false); }
+        }, 150);
+      });
+    },
+    request(event, data) {
+      return new Promise((resolve) => {
+        if (!this.socket || !this.socket.connected)
+          return resolve({ ok: false, error: 'Not connected to the game server yet. Try again in a moment.' });
+        let done = false;
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          resolve({ ok: false, error: 'The game server did not answer. Check your connection.' });
+        }, 12000);
+        this.socket.emit(event, data || {}, (res) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(res || { ok: false, error: 'No answer from the server.' });
+        });
+      });
+    },
+    async resumeIfSaved() {
+      const saved = store.sget('lakdi.room');
+      if (!saved || (app.session && app.session.kind === 'local')) return;
+      const res = await this.request('resume', { token: saved.token });
+      if (res.ok) {
+        if (!app.session || app.session.kind !== 'online' || app.session.code !== res.code) {
+          app.session = new OnlineSession(res);
+          showHomeMsg('');
+        }
+      } else {
+        store.sset('lakdi.room', null);
+        if (app.session && app.session.kind === 'online') {
+          goHome();
+          toast('That room has closed.', 'error');
+        } else showHomeMsg('');
+      }
+    },
+  };
+  const onlineActive = () => app.session && app.session.kind === 'online';
 
-         /* ----- Connection badge (Lobby only) ----- */
-         function showConn(ok) {
-            const b = $("connBadge"),
-               dot = $("connDot"),
-               txt = $("connText");
-            b.classList.remove("hidden");
-            dot.className = "dot " + (ok ? "ok" : "err");
-            txt.textContent = ok ? "Connected" : "Disconnected";
-         }
-         if (socket) {
-            socket.on("connect", () => showConn(true));
-            socket.on("connect_error", () => showConn(false));
-            socket.on("disconnect", () => showConn(false));
-         }
+  class OnlineSession {
+    constructor(info) {
+      this.kind = 'online';
+      this.code = info.code;
+      this.snap = null;
+      if (net.lastState && net.lastState.code === info.code) this.snap = net.lastState;
+      scheduleRender();
+    }
+    receive(snap) {
+      if (snap.code !== this.code) return;
+      this.snap = snap;
+      scheduleRender();
+    }
+    snapshot() { return this.snap; }
+    send(action, d) { return net.request(action, d); }
+    async leave() { await net.request('leave_room', {}); }
+  }
 
-         /* =====================================================
-   ============  LOCAL (single-player/demo) ============
-   ===================================================== */
-         function deck(n = 1) {
-            const suits = ["hearts", "diamonds", "clubs", "spades"],
-               ranks = [
-                  "A",
-                  "2",
-                  "3",
-                  "4",
-                  "5",
-                  "6",
-                  "7",
-                  "8",
-                  "9",
-                  "10",
-                  "J",
-                  "Q",
-                  "K",
-               ];
-            const d = [];
-            for (let k = 0; k < n; k++)
-               for (const s of suits)
-                  for (const r of ranks) d.push({ suit: s, rank: r });
-            for (let i = d.length - 1; i > 0; i--) {
-               const j = Math.floor(Math.random() * (i + 1));
-               [d[i], d[j]] = [d[j], d[i]];
-            }
-            return d;
-         }
-         function deal3() {
-            const h = [];
-            for (let i = 0; i < 3 && S.deck.length; i++) h.push(S.deck.pop());
-            S.stockCount = S.deck.length;
-            return h;
-         }
+  /* ================= home ================= */
+  function showHomeMsg(text, kind) {
+    const el = $('homeMsg');
+    el.textContent = text || '';
+    el.className = 'msg' + (kind === 'error' ? ' error' : '');
+  }
+  function readName(required) {
+    const name = $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!name && required) {
+      showHomeMsg('Type your name first, so friends know who joined.', 'error');
+      $('nameInput').focus();
+      return null;
+    }
+    store.set('lakdi.name', name);
+    return name;
+  }
+  function setHomeBusy(on) {
+    for (const id of ['btnCreate', 'btnJoin', 'btnCpu']) $(id).disabled = on;
+  }
 
-         function doDiscardLocal() {
-            if (!validDiscard() || S.hasDiscarded) return;
-            const thrown = S.selected.map((ix) => S.myHand[ix]);
-            S.selected
-               .sort((a, b) => b - a)
-               .forEach((ix) => S.myHand.splice(ix, 1));
-            S.immCards = thrown.slice();
-            S.hasDiscarded = true;
-            S.selected.length = 0;
-            renderHand();
-            updateButtons();
-            // Logical Gap Fix: If no draw options are left after discarding, automatically end turn
-            if (S.deck.length === 0 && S.pastTop === null) {
-                S.hasDrawn = true; // Mark as drawn to allow endTurnLocal to proceed
-                endTurnLocal();
-            }
-         }
-         function drawStockLocal() {
-            if (!(S.hasDiscarded && !S.hasDrawn)) return;
-            if (S.deck.length) {
-               S.myHand.push(S.deck.pop());
-               S.stockCount = S.deck.length;
-               S.hasDrawn = true;
-               renderHand();
-               updateButtons();
-               endTurnLocal();
-            }
-         }
-         function drawPastLocal() {
-            if (!(S.hasDiscarded && !S.hasDrawn && S.pastTop)) return;
-            S.myHand.push(S.pastTop);
-            S.pastTop = null;
-            S.hasDrawn = true;
-            renderHand();
-            updateButtons();
-            endTurnLocal();
-         }
-         function callLakdiLocal() {
-            if (
-               S.turn !== S.myId ||
-               S.hasDiscarded ||
-               S.firstTurn ||
-               S.myHand.length < 1
-            )
-               return;
-            doLakdiLocal(S.myId);
-         }
+  let cpuCount = store.get('lakdi.cpuCount', 3);
+  function renderCpuCount() {
+    $('cpuCount').textContent = cpuCount;
+    $('cpuMinus').disabled = cpuCount <= 1;
+    $('cpuPlus').disabled = cpuCount >= 5;
+  }
+  $('cpuMinus').onclick = () => { cpuCount = Math.max(1, cpuCount - 1); store.set('lakdi.cpuCount', cpuCount); renderCpuCount(); };
+  $('cpuPlus').onclick = () => { cpuCount = Math.min(5, cpuCount + 1); store.set('lakdi.cpuCount', cpuCount); renderCpuCount(); };
 
-         function endTurnLocal() {
-            const top = S.immCards.at(-1) || null;
-            S.pastTop = top;
-            S.immCards = [];
-            const ix = S.players.findIndex((p) => p.id === S.turn);
-            S.turn = S.players[(ix + 1) % S.players.length].id;
-            S.firstTurn = false;
-            S.hasDiscarded = false;
-            S.hasDrawn = false;
-            stopTimer();
-            renderSeats();
-            renderInfo();
-            updateButtons();
-            if (S.turn === S.myId) {
-               startTimer();
-            } else if (S.isSingle) {
-               const ai = S.ais.find((a) => a.id === S.turn);
-               if (ai) aiTurn(ai);
-            }
-         }
-         function aiTurn(ai) {
-            setTimeout(() => {
-               if (!S.firstTurn && ai.wantLakdi()) {
-                  doLakdiLocal(ai.id);
-                  return;
-               }
-               const choice = ai.chooseDiscard();
-               const thrown = choice.map((i) => ai.hand[i]);
-               choice
-                  .sort((a, b) => b - a)
-                  .forEach((ix) => ai.hand.splice(ix, 1));
-               let aiImm = thrown.slice();
-               setTimeout(() => {
-                  const src = ai.chooseDraw(S.pastTop);
-                  if (src === "past" && S.pastTop) {
-                     ai.hand.push(S.pastTop);
-                     S.pastTop = null;
-                  } else if (S.deck.length) {
-                     ai.hand.push(S.deck.pop());
-                     S.stockCount = S.deck.length;
-                  }
-                  if (!S.firstTurn && ai.wantLakdi()) {
-                     doLakdiLocal(ai.id);
-                     return;
-                  }
-                  const top = aiImm.at(-1) || null;
-                  S.pastTop = top;
-                  aiImm = [];
-                  const ix = S.players.findIndex((p) => p.id === S.turn);
-                  S.turn = S.players[(ix + 1) % S.players.length].id;
-                  S.firstTurn = false;
-                  renderSeats();
-                  renderInfo();
-                  updateButtons();
-                  if (S.turn === S.myId) {
-                     startTimer();
-                  } else {
-                     const nxt = S.ais.find((a) => a.id === S.turn);
-                     if (nxt) aiTurn(nxt);
-                  }
-               }, 800);
-            }, 600);
-         }
-         function orderAfter(pid) {
-            const idx = S.players.findIndex((p) => p.id === pid);
-            const arr = [];
-            for (let i = 1; i < S.players.length; i++) {
-               arr.push(S.players[(idx + i) % S.players.length].id);
-            }
-            return arr;
-         }
-         function doLakdiLocal(callerId) {
-            stopTimer();
-            const hands = {};
-            hands[S.myId] = [...S.myHand];
-            if (S.isSingle)
-               S.ais.forEach((ai) => (hands[ai.id] = [...ai.hand]));
-            const totals = {};
-            S.players.forEach((p) => (totals[p.id] = sum(hands[p.id] || [])));
-            if (callerId === S.myId) {
-               let winnerId = S.players[0].id,
-                  best = Infinity;
-               S.players.forEach((p) => {
-                  const t = totals[p.id] ?? 1e9;
-                  if (t < best) {
-                     best = t;
-                     winnerId = p.id;
-                  }
-               });
-               const penalties = {};
-               if (winnerId !== callerId) penalties[callerId] = 50;
-               finalizeRoundLocal(winnerId, hands, totals, penalties);
-               return;
-            }
-            const callerTotal = totals[callerId] ?? 1e9;
-            const queue = orderAfter(callerId);
-            for (const pid of queue) {
-               if (pid === S.myId) break;
-               const ai = S.ais.find((a) => a.id === pid);
-               if (!ai) continue;
-               const t = totals[pid] ?? sum(hands[pid] || []);
-               if (t < callerTotal) {
-                  finalizeRoundLocal(pid, hands, totals, {});
-                  return;
-               }
-            }
-            if (queue.includes(S.myId)) {
-               const decl = S.players.find((p) => p.id === callerId);
-               $("declName").textContent = decl ? decl.name : "Opponent";
-               $("declCards").innerHTML = (hands[callerId] || [])
-                  .map(
-                     (c) =>
-                        `<div class="mini ${isRed(c.suit) ? "red" : ""}">${label(c)}</div>`,
-                  )
-                  .join("");
-               PENDING = { callerId, hands, totals, callerTotal };
-               $("challenge").classList.remove("hidden");
-               return;
-            }
-            let winnerId = S.players[0].id,
-               best = Infinity;
-            S.players.forEach((p) => {
-               const t = totals[p.id] ?? 1e9;
-               if (t < best) {
-                  best = t;
-                  winnerId = p.id;
-               }
-            });
-            const penalties = {};
-            if (winnerId !== callerId) penalties[callerId] = 50;
-            finalizeRoundLocal(winnerId, hands, totals, penalties);
-         }
-         $("btnCut").onclick = () => resolveCutLocal(true);
-         $("btnLet").onclick = () => resolveCutLocal(false);
-         function resolveCutLocal(doCut) {
-            if (!PENDING) {
-               $("challenge").classList.add("hidden");
-               return;
-            }
-            const { callerId, hands, totals, callerTotal } = PENDING;
-            PENDING = null;
-            $("challenge").classList.add("hidden");
-            if (!doCut) {
-               let win = S.players[0].id,
-                  best = Infinity;
-               S.players.forEach((p) => {
-                  const t = totals[p.id] ?? 1e9;
-                  if (t < best) {
-                     best = t;
-                     win = p.id;
-                  }
-               });
-               const pen = {};
-               if (win !== callerId) pen[callerId] = 50;
-               finalizeRoundLocal(win, hands, totals, pen);
-               return;
-            }
-            const myT = totals[S.myId] ?? sum(hands[S.myId] || []);
-            if (myT < callerTotal) {
-               finalizeRoundLocal(S.myId, hands, totals, {});
-            } else {
-               finalizeRoundLocal(callerId, hands, totals, { [S.myId]: 50 });
-            }
-         }
-         function finalizeRoundLocal(winnerId, hands, totals, penalties) {
-            const grid = $("handsGrid");
-            grid.innerHTML = "";
-            S.players.forEach((p) => {
-               let add;
-               if (p.id === winnerId) add = 0;
-               else if (penalties[p.id] === 50) add = 50;
-               else add = totals[p.id] || 0;
-               p.score = (p.score || 0) + add;
-               const box = document.createElement("div");
-               const h = hands[p.id] || [];
-               box.className = `hbox ${p.id === winnerId ? "win" : ""} ${penalties[p.id] === 50 ? "pen" : ""}`;
-               const cards = h
-                  .map(
-                     (c) =>
-                        `<div class="mini ${isRed(c.suit) ? "red" : ""}">${label(c)}</div>`,
-                  )
-                  .join("");
-               box.innerHTML = `<div class="pname" style="margin-bottom:6px">${p.name}</div><div style="display:flex;flex-wrap:wrap">${cards}</div><div>Total: ${add}${penalties[p.id] === 50 ? " (flat penalty)" : ""}</div>${p.id === winnerId ? '<div style="color:#2ecc71;font-weight:900">Winner!</div>' : ""}`;
-               grid.appendChild(box);
-            });
-            $("cut").classList.remove("hidden");
-         }
-         $("btnNext").onclick = () => {
-            $("cut").classList.add("hidden");
-            renderScores();
-            const max = Math.max(...S.players.map((p) => p.score || 0));
-            if (max >= S.endThreshold) {
-               showOver();
-               return;
-            }
-            S.round++;
-            S.firstTurn = true;
-            S.selected.length = 0;
-            S.deck = deck(Math.ceil(S.players.length / 6));
-            S.myHand = deal3();
-            if (S.isSingle) S.ais.forEach((ai) => (ai.hand = deal3()));
-            S.stockCount = S.deck.length;
-            S.pastTop = S.deck.length ? S.deck.pop() : null;
-            S.stockCount = S.deck.length;
-            S.immCards = [];
-            S.hasDiscarded = false;
-            S.hasDrawn = false;
-            S.turn = S.players[0].id;
-            renderSeats();
-            renderHand();
-            renderPiles();
-            renderInfo();
-            updateButtons();
-            if (S.turn === S.myId) startTimer();
-            else if (S.isSingle) {
-               const ai = S.ais.find((a) => a.id === S.turn);
-               if (ai) aiTurn(ai);
-            }
-         };
-         function showOver() {
-            const box = $("finalRes"),
-               ordered = [...S.players].sort(
-                  (a, b) => (a.score || 0) - (b.score || 0),
-               );
-            box.innerHTML = ordered
-               .map(
-                  (p, i) =>
-                     `<div class="srow ${i === 0 ? "lead" : ""}" style="margin:6px 0"><span>${i + 1}. ${p.name}</span><span>${p.score || 0} pts</span></div>`,
-               )
-               .join("");
-            $("over").classList.remove("hidden");
-         }
-         $("btnNew").onclick = () => {
-            Object.assign(S, {
-               players: [],
-               myId: null,
-               myName: null,
-               roomCode: null,
-               myHand: [],
-               selected: [],
-               turn: null,
-               round: 1,
-               deck: [],
-               stockCount: 0,
-               pastTop: null,
-               immCards: [],
-               firstTurn: true,
-               hasDiscarded: false,
-               hasDrawn: false,
-               isSingle: false,
-               ais: [],
-               phase: "lobby",
-               isHost: false,
-            });
-            stopTimer();
-            $("over").classList.add("hidden");
-            $("game").classList.add("hidden");
-            $("login").classList.remove("hidden");
-            $("name").value = "";
-            $("room").value = "";
-            $("lmsg").textContent = "";
-            $("name").focus();
-         };
+  $('btnCpu').onclick = () => {
+    const name = readName(false) || 'You';
+    const opts = {
+      name,
+      count: cpuCount,
+      level: $('cpuLevel').value,
+      end: Number($('cpuEnd').value),
+      timer: Number($('cpuTimer').value),
+    };
+    store.set('lakdi.cpu', { level: opts.level, end: opts.end, timer: opts.timer });
+    store.sset('lakdi.room', null);
+    showHomeMsg('');
+    resetView();
+    app.session = new LocalSession(opts);
+    app.session.start();
+  };
 
-         /* =====================================================
-   ===============  SERVER (multiplayer)  ===============
-   ===================================================== */
-         function joinGameUI() {
-            $("login").classList.add("hidden");
-            $("game").classList.remove("hidden");
-            renderSeats();
-            renderScores();
-            renderHand();
-            renderPiles();
-            renderInfo();
-            updateButtons();
-         }
+  async function goOnline(event, payload) {
+    setHomeBusy(true);
+    showHomeMsg('Connecting to the game server…');
+    try {
+      if (!(await net.ensure())) return showHomeMsg(STATUS_TEXT.unavailable, 'error');
+      if (!net.socket.connected) showHomeMsg(STATUS_TEXT.waking);
+      if (!(await net.waitConnected(75000)))
+        return showHomeMsg('The game server is not responding. Try again in a minute.', 'error');
+      showHomeMsg(event === 'create_room' ? 'Creating your room…' : 'Joining the room…');
+      const res = await net.request(event, payload);
+      if (!res.ok) return showHomeMsg(res.error, 'error');
+      store.sset('lakdi.room', { token: res.token, code: res.code });
+      showHomeMsg('');
+      resetView();
+      app.session = new OnlineSession(res);
+      if (res.reclaimed) toast('Welcome back. You have your seat again.');
+    } finally {
+      setHomeBusy(false);
+    }
+  }
+  $('btnCreate').onclick = () => {
+    const name = readName(true);
+    if (name) goOnline('create_room', { name });
+  };
+  $('btnJoin').onclick = () => {
+    const name = readName(true);
+    if (!name) return;
+    const code = $('codeInput').value.trim().toUpperCase();
+    if (code.length !== 6) {
+      showHomeMsg('Room codes have 6 letters and numbers.', 'error');
+      $('codeInput').focus();
+      return;
+    }
+    goOnline('join_room', { name, code, spectate: $('spectateChk').checked });
+  };
+  $('codeInput').addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  });
+  $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnJoin').click(); });
+  $('nameInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') ($('codeInput').value.length === 6 ? $('btnJoin') : $('btnCpu')).click();
+  });
 
-         /* Room/state from server */
-         if (socket) {
-            socket.on("room_state", (st) => {
-               S.myId = st.me?.id || S.myId || socket.id;
-               S.myName = st.me?.name || S.myName;
-               S.roomCode = st.code || st.roomCode || S.roomCode;
+  /* ================= navigation ================= */
+  function resetView() {
+    Object.assign(app, { selected: [], prevHand: null, prevTop: null, prevRound: null, sdKey: null, lastDelta: {}, deadline: null, nextAt: null, lakdiArmedUntil: 0 });
+  }
+  function showScreen(name) {
+    if (app.screen === name) return;
+    app.screen = name;
+    for (const id of ['home', 'lobby', 'table']) $(id).classList.toggle('hidden', id !== name);
+    if (name !== 'table') $('sdModal').classList.add('hidden');
+    if (name === 'home') setTimeout(() => $('nameInput').focus(), 0);
+  }
+  function goHome() {
+    if (app.session && app.session.kind === 'local') app.session.leave();
+    app.session = null;
+    app.snap = null;
+    resetView();
+    $('scorePanel').classList.remove('open');
+    showScreen('home');
+  }
 
-               S.phase = st.phase || S.phase || "lobby";
-               const hostId =
-                  st.hostId || (st.players || []).find((p) => p.isHost)?.id;
-               S.isHost = S.myId
-                  ? S.myId === hostId
-                  : !!(st.players || []).find(
-                       (p) => p.id === S.myId && p.isHost,
-                    );
+  function confirmLeave(title, text) {
+    return new Promise((resolve) => {
+      $('confirmTitle').textContent = title;
+      $('confirmText').textContent = text;
+      const m = $('confirmModal');
+      m.classList.remove('hidden');
+      $('confirmYes').focus();
+      const done = (v) => {
+        m.classList.add('hidden');
+        $('confirmYes').onclick = $('confirmNo').onclick = null;
+        resolve(v);
+      };
+      $('confirmYes').onclick = () => done(true);
+      $('confirmNo').onclick = () => done(false);
+    });
+  }
 
-               S.players = (st.players || []).map((p) => ({
-                  id: p.id,
-                  name: p.name,
-                  score: p.score || 0,
-                  isHost: !!(p.isHost || hostId === p.id),
-                  cardCount: st.cardCounts ? st.cardCounts[p.id] : undefined,
-               }));
+  async function leave() {
+    const s = app.session;
+    if (!s) return goHome();
+    const snap = app.snap;
+    const playing = snap && snap.phase === 'game' && snap.game.phase !== 'gameover' && !snap.you.isSpectator;
+    if (playing) {
+      const ok = await confirmLeave(
+        s.kind === 'local' ? 'Quit this game?' : 'Leave the game?',
+        s.kind === 'local' ? 'The scores for this game will be lost.' : 'A computer player will take your seat for the rest of the game.'
+      );
+      if (!ok) return;
+    }
+    if (s.kind === 'online') {
+      store.sset('lakdi.room', null);
+      await s.leave();
+    }
+    goHome();
+  }
+  $('btnLeave').onclick = leave;
+  $('btnLobbyLeave').onclick = leave;
+  $('sdLeave').onclick = leave;
+  $('sdHome').onclick = () => goHome();
 
-               if (st.hands && st.hands[S.myId])
-                  S.myHand = st.hands[S.myId] || [];
+  /* ================= actions ================= */
+  async function act(action, data) {
+    if (!app.session || app.busy) return { ok: false };
+    app.busy = true;
+    let res;
+    try {
+      res = await app.session.send(action, data || {});
+    } finally {
+      app.busy = false;
+    }
+    if (!res || !res.ok) toast((res && res.error) || 'That did not work.', 'error');
+    scheduleRender();
+    return res || { ok: false };
+  }
 
-               S.turn = st.currentTurn || st.turn || S.turn;
-               S.round = st.round || S.round;
-               S.stockCount =
-                  typeof st.stockCount === "number"
-                     ? st.stockCount
-                     : st.stock
-                       ? st.stock.length
-                       : S.stockCount;
+  function myTurnInfo() {
+    const snap = app.snap;
+    if (!snap || snap.phase !== 'game') return null;
+    const g = snap.game;
+    if (g.phase !== 'playing' || !g.turn || g.paused || snap.you.isSpectator || g.turn.playerId !== snap.you.id) return null;
+    return { g, step: g.turn.step, turn: g.turn };
+  }
+  function selectionValid() {
+    const t = myTurnInfo();
+    if (!t || t.step !== 'discard' || !app.selected.length) return false;
+    return L.validateDiscard(t.g.hand, app.selected) === null;
+  }
+  async function doDiscard(ids) {
+    const sel = ids || app.selected;
+    const res = await act('discard', { cardIds: sel });
+    if (res.ok) app.selected = [];
+  }
+  const doDraw = (source) => act('draw', { source });
+  function doLakdi() {
+    const t = myTurnInfo();
+    if (!t || !t.turn.canCallLakdi) return;
+    if (Date.now() < app.lakdiArmedUntil) {
+      app.lakdiArmedUntil = 0;
+      act('call_lakdi');
+    } else {
+      app.lakdiArmedUntil = Date.now() + 3000;
+      setTimeout(scheduleRender, 3050);
+      scheduleRender();
+    }
+  }
+  const doEnd = () => act('end_turn');
 
-               if (st.pastDiscardTop !== undefined) S.pastTop = st.pastDiscardTop;
+  function toggleSelect(id) {
+    const t = myTurnInfo();
+    if (!t || t.step !== 'discard') {
+      if (!myTurnInfo()) toast(app.snap && app.snap.game && app.snap.game.phase === 'playing' ? 'Wait for your turn.' : 'The round is over.');
+      return;
+    }
+    const hand = t.g.hand;
+    const card = hand.find((c) => c.id === id);
+    if (!card) return;
+    if (app.selected.includes(id)) app.selected = app.selected.filter((x) => x !== id);
+    else {
+      const first = hand.find((c) => c.id === app.selected[0]);
+      if (first && first.rank !== card.rank) app.selected = [];
+      if (app.selected.length < 3) app.selected.push(id);
+    }
+    scheduleRender();
+  }
 
-               if (!LAST_STATE || LAST_STATE.currentTurn !== st.currentTurn) {
-                  if (S.turn === S.myId) {
-                     S.hasDiscarded = false;
-                     S.hasDrawn = false;
-                     S.selected.length = 0;
-                     S.immCards = [];
-                  } else {
-                     stopTimer();
-                     S.selected.length = 0;
-                     S.immCards = [];
-                  }
-               }
+  $('aDiscard').onclick = () => doDiscard();
+  $('aStock').onclick = () => doDraw('stock');
+  $('aPile').onclick = () => doDraw('discard');
+  $('aLakdi').onclick = doLakdi;
+  $('aEnd').onclick = doEnd;
+  $('stockBtn').onclick = () => { if (!$('aStock').disabled) doDraw('stock'); };
+  $('pileBtn').onclick = () => {
+    if (!$('aPile').disabled) doDraw('discard');
+    else if (selectionValid()) doDiscard();
+  };
+  $('sdNext').onclick = () => act('ready_next');
+  $('sdAgain').onclick = () => { resetView(); act('play_again'); };
+  $('sdLobby').onclick = () => act('back_to_lobby');
 
-               LAST_STATE = st;
+  /* drag a card (or the selected set) onto the discard pile */
+  function attachDrag(btn, id) {
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const start = { x: e.clientX, y: e.clientY };
+      let ghost = null;
+      let moved = false;
+      btn.setPointerCapture(e.pointerId);
+      const pile = $('pileBtn');
+      const overPile = (ev) => {
+        const r = pile.getBoundingClientRect();
+        return ev.clientX > r.left - 20 && ev.clientX < r.right + 20 && ev.clientY > r.top - 20 && ev.clientY < r.bottom + 20;
+      };
+      const onMove = (ev) => {
+        if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10) {
+          const t = myTurnInfo();
+          if (!t || t.step !== 'discard') return;
+          moved = true;
+          app.dragging = true;
+          const ids = app.selected.includes(id) ? app.selected.slice() : [id];
+          ghost = document.createElement('div');
+          ghost.className = 'ghost-card';
+          ghost.innerHTML = ids.map((cid) => cardHTML(t.g.hand.find((c) => c.id === cid), 'pile-size')).join('');
+          ghost.dataset.ids = JSON.stringify(ids);
+          document.body.appendChild(ghost);
+        }
+        if (ghost) {
+          ghost.style.transform = `translate(${ev.clientX - 30}px, ${ev.clientY - 50}px) rotate(-4deg)`;
+          pile.classList.toggle('drop-hot', overPile(ev));
+        }
+      };
+      const finish = (ev, cancelled) => {
+        btn.removeEventListener('pointermove', onMove);
+        btn.removeEventListener('pointerup', onUp);
+        btn.removeEventListener('pointercancel', onCancel);
+        pile.classList.remove('drop-hot');
+        if (ghost) {
+          const ids = JSON.parse(ghost.dataset.ids);
+          ghost.remove();
+          app.dragging = false;
+          if (!cancelled && overPile(ev)) {
+            const t = myTurnInfo();
+            const err = t ? L.validateDiscard(t.g.hand, ids) : 'Wait for your turn.';
+            if (err) toast(err, 'error');
+            else doDiscard(ids);
+          }
+          scheduleRender();
+        } else if (!cancelled && !moved) {
+          toggleSelect(id);
+        }
+      };
+      const onUp = (ev) => finish(ev, false);
+      const onCancel = (ev) => finish(ev, true);
+      btn.addEventListener('pointermove', onMove);
+      btn.addEventListener('pointerup', onUp);
+      btn.addEventListener('pointercancel', onCancel);
+    });
+    btn.addEventListener('click', (e) => {
+      if (e.detail === 0) toggleSelect(id); // keyboard activation
+    });
+  }
 
-               if ($("login").classList.contains("hidden")) {
-                  renderSeats();
-                  renderScores();
-                  renderHand();
-                  renderPiles();
-                  renderInfo();
-                  updateButtons();
-               } else {
-                  joinGameUI();
-               }
-               
-               onTurnChanged();
-            });
+  /* ================= rendering ================= */
+  function renderNow() {
+    const s = app.session;
+    const snap = s ? s.snapshot() : null;
+    app.snap = snap;
+    if (!s || !snap) {
+      if (s && !snap) showHomeMsg('Joining the room…');
+      return showScreen('home');
+    }
+    if (snap.phase === 'lobby') {
+      showScreen('lobby');
+      renderLobby(snap);
+    } else {
+      showScreen('table');
+      renderTable(snap);
+    }
+  }
 
-            socket.on("your_hand", (hand) => {
-               S.myHand = hand || [];
-               renderHand();
-               updateButtons();
-            });
+  /* ---------- lobby ---------- */
+  (function fillMax() {
+    $('setMax').innerHTML = Array.from({ length: 17 }, (_, i) => `<option value="${i + 2}">${i + 2} players</option>`).join('');
+  })();
+  function setIfIdle(el, value) {
+    if (document.activeElement === el) return;
+    if (el.type === 'checkbox') el.checked = !!value;
+    else el.value = String(value);
+  }
+  function renderLobby(snap) {
+    const host = snap.you.isHost;
+    $('lbTiles').innerHTML = snap.code.split('').map((ch) => `<span>${esc(ch)}</span>`).join('');
+    $('lbTiles').setAttribute('aria-label', 'Room code ' + snap.code.split('').join(' '));
+    $('btnCopyLink').classList.toggle('hidden', !/^https?:$/.test(location.protocol));
+    $('lbCount').textContent = `${snap.seats.length} of ${snap.settings.maxPlayers}`;
+    $('lbPlayers').innerHTML = snap.seats
+      .map((p) => {
+        const tags = [];
+        if (p.isHost) tags.push('<span class="tag host">Host</span>');
+        if (p.isBot) tags.push(`<span class="tag">Computer, ${esc(p.level || 'medium')}</span>`);
+        if (!p.connected) tags.push('<span class="tag">Reconnecting</span>');
+        const rm = host && p.id !== snap.you.id ? `<button class="x" data-remove="${esc(p.id)}">Remove</button>` : '';
+        return `<li class="${p.connected ? '' : 'off'}"><span class="av" style="background:${avColor(p.name)}">${initial(p.name)}</span><span class="nm">${esc(p.name)}${p.id === snap.you.id ? ' (you)' : ''}</span>${tags.join('')}${rm}</li>`;
+      })
+      .join('');
+    $('lbSpecWrap').classList.toggle('hidden', !snap.spectators.length);
+    $('lbSpecs').innerHTML = snap.spectators
+      .map((p) => `<li class="${p.connected ? '' : 'off'}"><span class="av" style="background:${avColor(p.name)}">${initial(p.name)}</span><span class="nm">${esc(p.name)}${p.id === snap.you.id ? ' (you)' : ''}</span>${p.isHost ? '<span class="tag host">Host</span>' : ''}</li>`)
+      .join('');
+    for (const [el, v] of [[$('setMax'), snap.settings.maxPlayers], [$('setEnd'), snap.settings.endThreshold], [$('setTimer'), snap.settings.turnSeconds], [$('setSpec'), snap.settings.allowSpectators]]) {
+      setIfIdle(el, v);
+      el.disabled = !host;
+    }
+    const full = snap.seats.length >= snap.settings.maxPlayers;
+    $('lbAddBot').classList.toggle('hidden', !host);
+    $('btnAddBot').disabled = full;
+    $('btnStart').classList.toggle('hidden', !host);
+    $('btnStart').disabled = snap.seats.length < 2;
+    $('btnSeat').classList.toggle('hidden', !snap.you.isSpectator);
+    $('btnSeat').disabled = full;
+    $('btnWatch').classList.toggle('hidden', snap.you.isSpectator || host || !snap.settings.allowSpectators);
+    let wait;
+    if (snap.seats.length < 2) wait = host ? 'Share the code, or add a computer player to start.' : 'Waiting for more players…';
+    else wait = host ? `${snap.seats.length} players ready.` : 'Waiting for the host to start the game…';
+    if (net.status !== 'online') wait = STATUS_TEXT[net.status];
+    $('lbWait').textContent = wait;
+  }
+  $('lbPlayers').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-remove]');
+    if (b) act('remove_player', { playerId: b.dataset.remove });
+  });
+  for (const [id, key] of [['setMax', 'maxPlayers'], ['setEnd', 'endThreshold'], ['setTimer', 'turnSeconds']]) {
+    $(id).addEventListener('change', (e) => act('update_settings', { [key]: Number(e.target.value) }));
+  }
+  $('setSpec').addEventListener('change', (e) => act('update_settings', { allowSpectators: e.target.checked }));
+  $('btnAddBot').onclick = () => act('add_bot', { level: $('botLevel').value });
+  $('btnStart').onclick = () => act('start_game');
+  $('btnSeat').onclick = () => act('take_seat');
+  $('btnWatch').onclick = () => act('watch');
+  $('btnCopyCode').onclick = () => app.snap && copyText(app.snap.code, 'Room code copied');
+  $('btnCopyLink').onclick = () => app.snap && copyText(`${location.origin}${location.pathname}?room=${app.snap.code}`, 'Invite link copied');
 
-            socket.on("discard_update", (msg) => {
-               S.immCards = msg.cards;
-               renderSeats();
-               renderPiles();
-               renderInfo();
-               updateButtons();
-               
-               if (S._autoDrawAfterDiscard && S.turn === S.myId) {
-                  S._autoDrawAfterDiscard = false;
-                  setTimeout(() => drawFromStock(), 100);
-               }
-            });
+  /* ---------- table ---------- */
+  function renderTable(snap) {
+    const g = snap.game;
+    const you = snap.you;
+    const me = you.isSpectator ? null : g.players.find((p) => p.id === you.id) || null;
+    const turn = g.turn;
+    const t = myTurnInfo();
 
-            socket.on("draw_update", (msg) => {
-               S.turn = msg.nextTurn;
-               S.pastTop = msg.newPastTop;
-               S.stockCount = msg.stockCount;
-               S.hasDiscarded = false;
-               S.hasDrawn = false;
-               renderSeats();
-               renderPiles();
-               renderInfo();
-               updateButtons();
-               onTurnChanged();
-            });
+    // timers come as "ms remaining" so clocks on different devices agree
+    if (turn && turn.remainingMs != null) {
+      app.deadline = performance.now() + turn.remainingMs;
+      app.deadlineTotal = turn.totalMs || 1;
+    } else app.deadline = null;
+    app.nextAt = g.nextRoundMs != null ? performance.now() + g.nextRoundMs : null;
 
-            socket.on("lakdi_called", (msg) => {
-               $("declName").textContent = msg.byName;
-               $("declCards").innerHTML = msg.cards
-                  .map(
-                     (c) =>
-                        `<div class="mini ${isRed(c.suit) ? "red" : ""}">${label(c)}</div>`,
-                  )
-                  .join("");
-               $("challenge").classList.remove("hidden");
-               PENDING = msg;
-            });
+    // drop a stale selection
+    if (!t || t.step !== 'discard') app.selected = [];
+    else app.selected = app.selected.filter((id) => g.hand.some((c) => c.id === id));
+    if (!t || !turn.canCallLakdi) app.lakdiArmedUntil = 0;
 
-            socket.on("round_result", (msg) => {
-               stopTimer();
-               const grid = $("handsGrid");
-               grid.innerHTML = "";
-               msg.players.forEach((p) => {
-                  const h = msg.hands[p.id] || [];
-                  const box = document.createElement("div");
-                  box.className = `hbox ${p.id === msg.winner ? "win" : ""}`;
-                  box.innerHTML = `<div class="pname">${p.name}</div>
-                     <div style="display:flex;flex-wrap:wrap">
-                       ${h.map((c) => `<div class="mini ${isRed(c.suit) ? "red" : ""}">${label(c)}</div>`).join("")}
-                     </div>
-                     <div>Total: ${msg.totals[p.id]}</div>`;
-                  grid.appendChild(box);
-               });
-               $("cut").classList.remove("hidden");
-            });
+    // round change resets per-round view state
+    if (app.prevRound !== g.round) {
+      app.prevRound = g.round;
+      app.prevHand = null;
+    }
 
-            socket.on("next_round_state", (st) => {
-               LAST_STATE = null;
-               Object.assign(S, {
-                  myHand: st.hands[S.myId],
-                  turn: st.currentTurn,
-                  round: st.round,
-                  stockCount: st.stockCount,
-                  pastTop: st.pastDiscardTop,
-                  immCards: [],
-                  hasDiscarded: false,
-                  hasDrawn: false,
-                  phase: st.phase || "playing",
-               });
-               renderSeats();
-               renderHand();
-               renderPiles();
-               renderInfo();
-               updateButtons();
-               onTurnChanged();
-            });
-         }
+    $('tbMode').textContent = snap.mode === 'local' ? 'vs computer' : `Room ${snap.code}`;
+    $('tbMode').disabled = snap.mode === 'local';
+    $('tbRound').textContent = `Round ${g.round}`;
+    $('tbTarget').textContent = `Game ends at ${g.endThreshold}`;
 
-         /* ---------- Multiplayer actions ---------- */
-         function discardNet() {
-            if (!validDiscard() || S.hasDiscarded || MODE !== "net") return;
-            const cards = S.selected.map((ix) => S.myHand[ix]);
-            socket.emit("discard", { code: S.roomCode, cards });
-            S.immCards = cards.slice();
-            S.hasDiscarded = true;
-            S.selected.length = 0;
-            updateButtons();
-         }
-         function drawStockNet() {
-            if (!(S.hasDiscarded && !S.hasDrawn) || MODE !== "net") return;
-            socket.emit("draw", { code: S.roomCode, source: "stock" });
-            S.hasDrawn = true;
-            updateButtons();
-         }
-         function drawPastNet() {
-            if (!(S.hasDiscarded && !S.hasDrawn && S.pastTop) || MODE !== "net")
-               return;
-            socket.emit("draw", { code: S.roomCode, source: "past" });
-            S.hasDrawn = true;
-            updateButtons();
-         }
-         function callLakdiNet() {
-            if (
-               MODE !== "net" ||
-               S.firstTurn ||
-               S.hasDiscarded ||
-               S.turn !== S.myId
-            )
-               return;
-            socket.emit("call_lakdi", { code: S.roomCode });
-         }
+    renderSeats(snap, g);
+    renderCenter(g, t);
+    renderLog(g);
+    renderScores(snap, g);
+    renderMe(snap, g, me, t);
+    renderBanner(snap, g);
+    renderShowdown(snap, g);
+    tick(true);
+  }
 
-         /* ---------- Buttons (dispatch per mode) ---------- */
-         $("btnDiscard").onclick = () =>
-            MODE === "net" ? discardNet() : doDiscardLocal();
-         $("btnDrawS").onclick = () =>
-            MODE === "net" ? drawStockNet() : drawStockLocal();
-         $("btnDrawP").onclick = () =>
-            MODE === "net" ? drawPastNet() : drawPastLocal();
-         $("btnLakdi").onclick = () =>
-            MODE === "net" ? callLakdiNet() : callLakdiLocal();
+  function stepText(step) {
+    return step === 'discard' ? 'thinking…' : step === 'draw' ? 'drawing…' : 'deciding…';
+  }
 
-         /* ---------- Next round (net) ---------- */
-         $("btnNext").onclick = () => {
-            if (MODE === "net") {
-               $("cut").classList.add("hidden");
-               socket.emit("next_round", { code: S.roomCode });
-            }
-         });
+  function renderSeats(snap, g) {
+    const list = g.players;
+    const i = list.findIndex((p) => p.id === snap.you.id);
+    const others = i >= 0 ? [...list.slice(i + 1), ...list.slice(0, i)] : list.slice();
+    const conn = {};
+    for (const s of snap.seats) conn[s.id] = s;
+    const turnId = g.phase === 'playing' && g.turn ? g.turn.playerId : null;
+    const n = others.length;
+    const span = n <= 1 ? 0 : Math.min(230, 50 * (n - 1) + 20);
+    const wrap = $('seats');
+    wrap.classList.toggle('dense', n > 9);
+    wrap.innerHTML = others
+      .map((p, k) => {
+        const deg = n <= 1 ? 0 : -span / 2 + (span * k) / (n - 1);
+        const rad = (deg * Math.PI) / 180;
+        const x = 50 + 47 * Math.sin(rad);
+        const y = 50 - 52 * Math.cos(rad);
+        const off = p.away || (conn[p.id] && conn[p.id].connected === false);
+        const active = p.id === turnId;
+        const backs = '<i></i>'.repeat(Math.max(0, Math.min(3, p.handCount)));
+        return `<div class="seat${active ? ' active' : ''}${off ? ' offline' : ''}" style="--x:${x.toFixed(2)}%;--y:${Math.max(7, y).toFixed(2)}%" data-id="${esc(p.id)}">
+          <span class="av" style="background:${avColor(p.name)}">${RING}<span>${initial(p.name)}</span></span>
+          <span class="sname" title="${esc(p.name)}">${esc(p.name)}${p.isBot ? ' <span class="pill">bot</span>' : ''}</span>
+          <span class="sscore">${p.score} pts${off ? ', away' : ''}</span>
+          <span class="backs" aria-label="${p.handCount} cards">${backs}</span>
+          ${active ? `<span class="doing">${stepText(g.turn.step)}</span>` : ''}
+        </div>`;
+      })
+      .join('');
+  }
 
-         /* ---------- Start game (host only) ---------- */
-$("btnStart").onclick = () => {
-   if (!(MODE === "net" && S.isHost && S.phase === "lobby")) return;
-   // Logical Gap Fix: Ensure there are enough players to start
-   if (S.players.length < 2) {
-       lobbyMsg("Need at least 2 players to start a game.", "error");
-       return;
-   }
-   socket.emit("start_game", { code: S.roomCode });
-};
+  function renderCenter(g, t) {
+    $('stockCount').textContent = g.stockCount;
+    const canStock = !!t && t.step === 'draw' && g.canDrawStock;
+    const canPile = !!t && t.step === 'draw' && !!g.discardTop;
+    const dropOk = !!t && t.step === 'discard';
+    $('stockBtn').disabled = !canStock;
+    $('stockBtn').classList.toggle('ready', canStock);
+    const pile = $('pileBtn');
+    const top = g.discardTop;
+    if (top) {
+      const landed = app.prevTop && app.prevTop !== top.id;
+      pile.innerHTML = cardHTML(top, 'pile-size' + (landed ? ' landed' : ''));
+      pile.setAttribute('aria-label', canPile ? `Take ${L.cardLabel(top)} from the discard pile` : `Discard pile, top card ${L.cardLabel(top)}`);
+    } else {
+      pile.innerHTML = '<span class="empty-slot">Empty</span>';
+    }
+    app.prevTop = top ? top.id : null;
+    pile.disabled = !(canPile || dropOk);
+    pile.classList.toggle('ready', canPile);
+    $('pileLabel').textContent = g.discardCount > 1 ? `Discard pile (${g.discardCount})` : 'Discard pile';
+    const thrown = g.pending || [];
+    $('thrownWrap').classList.toggle('hidden', !thrown.length);
+    if (thrown.length) {
+      const who = g.players.find((p) => g.turn && p.id === g.turn.playerId);
+      $('thrown').innerHTML = thrown.map((c, k) => cardHTML(c, 'pile-size', `--r:${(k - (thrown.length - 1) / 2) * 7}deg`)).join('');
+      $('thrownLabel').textContent = who && who.id === app.snap.you.id ? 'You just threw' : `${who ? who.name : 'They'} just threw`;
+    }
+  }
 
-         /* ---------- Lobby bindings ---------- */
-         $("room").addEventListener(
-            "input",
-            (e) => (e.target.value = (e.target.value || "").toUpperCase()),
-         );
-         $("btnCPU").onclick = startSingle;
-         $("btnCreate").onclick = () => {
-            const name = ($("name").value || "").trim() || "Player";
-            if (!socket) {
-               lobbyMsg("Socket not available. Use Play vs Computer.", "error");
-               return;
-            }
-            lobbyMsg("Creating room…");
-            socket.emit("create_room", { name }, (res) => {
-               if (!res || res.error) {
-                  lobbyMsg(res?.error || "Create failed.", "error");
-                  return;
-               }
-               MODE = "net";
-               S.myName = name;
-               S.roomCode = res.code;
-               lobbyMsg(`Room ${res.code} created. Waiting for state…`);
-               updateButtons();
-            });
-         };
-         $("btnJoin").onclick = () => {
-            const name = ($("name").value || "").trim() || "Player";
-            const code = ($("room").value || "").trim().toUpperCase();
-            if (!code || code.length < 3) {
-               lobbyMsg("Enter a valid room code.", "error");
-               return;
-            }
-            if (!socket) {
-               lobbyMsg("Socket not available. Use Play vs Computer.", "error");
-               return;
-            }
-            lobbyMsg(`Joining ${code}…`);
-            socket.emit("join_room", { name, code }, (res) => {
-               if (!res || res.error) {
-                  lobbyMsg(res?.error || "Join failed.", "error");
-                  return;
-               }
-               MODE = "net";
-               S.myName = name;
-               S.roomCode = code;
-               lobbyMsg(`Joined ${code}. Waiting for state…`);
-               updateButtons();
-            });
-         };
+  function renderLog(g) {
+    const lines = g.log.slice(-2);
+    $('logline').innerHTML = lines.map((l) => `<p>${esc(l.text)}</p>`).join('');
+  }
 
-         /* ---------- Single player / demo starters ---------- */
-         function startSingle() {
-            alert("startSingle() called!"); // TEMP DIAGNOSTIC: Check if function is entered
-            MODE = "demo";
-            let name = ($("name").value || "").trim();
-            if (!name) name = "Player";
-            S.isSingle = true;
-            S.players = [{ id: "me", name, score: 0 }];
-            S.myId = "me";
-            S.ais = [
-               new AI("ai1", "Alice (Easy)", "easy"),
-               new AI("ai2", "Bob (Medium)", "medium"),
-               new AI("ai3", "Charlie (Hard)", "hard"),
-            ];
-            S.ais.forEach((ai) =>
-               S.players.push({ id: ai.id, name: ai.name, score: 0 }),
-            );
+  function renderScores(snap, g) {
+    $('scoreTarget').textContent = `First to ${g.endThreshold} ends the game. Lowest score wins.`;
+    const min = Math.min(...g.players.map((p) => p.score));
+    const ordered = g.players.slice().sort((a, b) => a.score - b.score);
+    const prev = app.prevScores || {};
+    $('scoreList').innerHTML = ordered
+      .map((p) => {
+        const d = app.lastDelta[p.id];
+        const bumped = prev[p.id] != null && prev[p.id] !== p.score;
+        const pct = Math.min(100, (100 * p.score) / g.endThreshold);
+        return `<li class="${p.score === min ? 'lead' : ''}${p.id === snap.you.id ? ' me' : ''}"><span class="n">${esc(p.name)}</span><span class="s${bumped ? ' bump' : ''}">${d != null ? `<small>+${d}</small>` : ''}${p.score}</span><span class="bar"><i style="width:${pct}%"></i></span></li>`;
+      })
+      .join('');
+    app.prevScores = Object.fromEntries(g.players.map((p) => [p.id, p.score]));
+  }
 
-            S.deck = deck(Math.ceil(S.players.length / 6));
-            S.myHand = deal3();
-            S.ais.forEach((ai) => (ai.hand = deal3()));
-            S.stockCount = S.deck.length;
+  function renderMe(snap, g, me, t) {
+    const spectator = !me;
+    $('me').classList.toggle('hidden', spectator);
+    $('watching').classList.toggle('hidden', !spectator);
+    if (spectator) return;
+    $('me').classList.toggle('myturn', !!t);
+    $('meAv').style.background = avColor(me.name);
+    $('meAv').innerHTML = `<span>${initial(me.name)}</span>`;
+    $('meName').textContent = me.name + (snap.mode === 'online' && snap.you.isHost ? ' (host)' : '');
+    $('meScore').textContent = `${me.score} points`;
+    $('meTotal').textContent = g.handTotal != null ? g.handTotal : '–';
 
-            S.pastTop = S.deck.length ? S.deck.pop() : null;
-            S.stockCount = S.deck.length;
-            S.turn = S.myId;
-            S.firstTurn = true;
-            S.hasDiscarded = false;
-            S.hasDrawn = false;
-            S.phase = "playing";
+    if (!app.dragging) {
+      const hand = sortHand(g.hand || []);
+      const prev = app.prevHand;
+      let fresh = 0;
+      const html = hand
+        .map((c) => {
+          const isNew = !prev || !prev.has(c.id);
+          const cls = ['hc'];
+          if (app.selected.includes(c.id)) cls.push('sel');
+          if (isNew) cls.push('fresh');
+          if (prev && isNew && c.id === g.lastDrawnId) cls.push('drawn');
+          const d = isNew ? `--d:${(fresh++ * 0.09).toFixed(2)}s` : '';
+          return `<button class="${cls.join(' ')}" data-id="${esc(c.id)}" style="${d}" aria-pressed="${app.selected.includes(c.id)}">${cardHTML(c, '')}</button>`;
+        })
+        .join('');
+      const handEl = $('hand');
+      handEl.innerHTML = html;
+      handEl.querySelectorAll('.hc').forEach((b) => attachDrag(b, b.dataset.id));
+      app.prevHand = new Set(hand.map((c) => c.id));
+    }
 
-            $("login").classList.add("hidden");
-            $("game").classList.remove("hidden");
-            $("game").style.backgroundColor = "yellow"; // TEMP DIAGNOSTIC: Make game background yellow
-            renderSeats();
-            renderScores();
-            renderHand();
-            renderPiles();
-            renderInfo();
-            updateButtons();
-            startTimer();
-         }
+    const step = t ? t.step : null;
+    const valid = selectionValid();
+    $('aDiscard').disabled = !valid;
+    $('aDiscard').innerHTML = (app.selected.length > 1 ? `Discard ${app.selected.length}` : 'Discard') + ' <kbd>D</kbd>';
+    $('aStock').disabled = !(step === 'draw' && g.canDrawStock);
+    $('aPile').disabled = !(step === 'draw' && g.discardTop);
+    const canLakdi = !!t && t.turn.canCallLakdi;
+    const armed = canLakdi && Date.now() < app.lakdiArmedUntil;
+    $('aLakdi').disabled = !canLakdi;
+    $('aLakdi').classList.toggle('armed', armed);
+    $('aLakdi').innerHTML = armed ? `Confirm: show ${g.handTotal}` : 'Call Lakdi <kbd>L</kbd>';
+    $('aLakdi').title = canLakdi
+      ? 'Show your hand. If anyone after you has an equal or lower total, you take your total + 50.'
+      : t && t.turn.firstTurn
+        ? 'Available from your second turn'
+        : 'Call Lakdi at the start of your turn, or right after you draw';
+    const after = step === 'after_draw';
+    $('aEnd').classList.toggle('hidden', !after);
+    $('actions').classList.toggle('after', after);
+    $('aDiscard').classList.toggle('hidden', after);
+    $('aStock').classList.toggle('hidden', after);
+    $('aPile').classList.toggle('hidden', after);
+    $('hint').textContent = hintText(snap, g, t, valid);
+  }
 
-         /* ---------- Quick UI hooks ---------- */
-         $("stockPile").onclick = () => {
-            if (!$("btnDrawS").disabled)
-               (MODE === "net" ? drawStockNet : drawStockLocal)();
-         };
-         $("pastPile").onclick = () => {
-            if (!$("btnDrawP").disabled)
-               (MODE === "net" ? drawPastNet : drawPastLocal)();
-         };
-         document.addEventListener("keydown", (e) => {
-            if ($("game").classList.contains("hidden")) return;
-            if (S.turn !== S.myId) return;
-            if (e.key === "1" || e.key === "2" || e.key === "3") {
-               const ix = parseInt(e.key, 10) - 1;
-               if (ix < S.myHand.length && !S.hasDiscarded) select(ix);
-            } else if (
-               (e.key === "d" || e.key === "D") &&
-               !$("btnDiscard").disabled
-            )
-               (MODE === "net" ? discardNet : doDiscardLocal)();
-            else if (
-               (e.key === "s" || e.key === "S") &&
-               !$("btnDrawS").disabled
-            )
-               (MODE === "net" ? drawStockNet : drawStockLocal)();
-            else if (
-               (e.key === "f" || e.key === "F") &&
-               !$("btnDrawP").disabled
-            )
-               (MODE === "net" ? drawPastNet : drawPastLocal)();
-            else if (
-               (e.key === "l" || e.key === "L") &&
-               !$("btnLakdi").disabled
-            )
-               (MODE === "net" ? callLakdiNet : callLakdiLocal)();
-         });
-         document.addEventListener("DOMContentLoaded", () => $("name").focus());
-      </script>
-   </body>
+  function hintText(snap, g, t, valid) {
+    if (g.phase !== 'playing') return '';
+    if (g.paused) return 'Paused until a player reconnects.';
+    if (!t) {
+      const who = g.players.find((p) => p.id === g.turn.playerId);
+      return who ? `${who.name} is playing. You're up when it comes round to you.` : '';
+    }
+    if (t.step === 'discard') {
+      if (!app.selected.length)
+        return t.turn.canCallLakdi
+          ? 'Pick a card to throw, or call Lakdi if you think your total is the lowest.'
+          : 'Your turn. Pick a card to throw. Two or three of the same rank can go together.';
+      if (!valid) return 'Cards thrown together must be the same rank.';
+      const labels = app.selected.map((id) => L.cardLabel(g.hand.find((c) => c.id === id))).join(' ');
+      return `Throw ${labels}: tap Discard or drag onto the pile.`;
+    }
+    if (t.step === 'draw')
+      return g.discardTop ? `Now draw one: from the stock, or take ${L.cardLabel(g.discardTop)} from the pile.` : 'Now draw one card from the stock.';
+    return `Your total is ${g.handTotal}. Call Lakdi now, or end your turn.`;
+  }
+
+  function renderBanner(snap, g) {
+    let text = '';
+    if (snap.mode === 'online' && net.status !== 'online') text = STATUS_TEXT[net.status];
+    else if (g.paused) text = 'Paused. Everyone at the table is disconnected.';
+    $('banner').textContent = text;
+    $('banner').classList.toggle('hidden', !text);
+  }
+
+  /* ---------- showdown ---------- */
+  function renderShowdown(snap, g) {
+    const sd = g.showdown;
+    const open = !!sd && (g.phase === 'showdown' || g.phase === 'gameover');
+    $('sdModal').classList.toggle('hidden', !open);
+    if (!open) {
+      app.sdKey = null;
+      return;
+    }
+    const key = `${sd.round}:${sd.callerId}:${g.phase}`;
+    if (app.sdKey !== key) {
+      const firstOpen = !app.sdKey || !app.sdKey.startsWith(`${sd.round}:${sd.callerId}:`);
+      app.sdKey = key;
+      buildShowdown(snap, g, sd, firstOpen);
+    }
+    // footer
+    const local = snap.mode === 'local';
+    const spectator = snap.you.isSpectator;
+    const over = g.phase === 'gameover';
+    const ready = g.ready.includes(snap.you.id);
+    const show = (id, on) => $(id).classList.toggle('hidden', !on);
+    show('sdNext', !over && !spectator && !ready);
+    $('sdNext').textContent = local ? 'Next round' : 'Continue';
+    show('sdAgain', over && local);
+    show('sdHome', over && local);
+    show('sdLobby', over && !local && snap.you.isHost);
+    show('sdLeave', over && !local);
+    let wait = '';
+    if (over) wait = !local && !snap.you.isHost ? 'Waiting for the host to start a new game…' : '';
+    else if (!local) {
+      const humans = snap.seats.filter((s) => !s.isBot && s.connected).length;
+      const n = g.ready.filter((id) => snap.seats.some((s) => s.id === id && !s.isBot)).length;
+      wait = ready || spectator ? `Waiting for others (${n} of ${humans} ready).` : `${n} of ${humans} ready.`;
+    }
+    $('sdWait').dataset.base = wait;
+    $('sdWait').textContent = wait;
+    if (firstFocus(key)) setTimeout(() => {
+      const b = [...document.querySelectorAll('#sdModal .sd-foot .btn')].reverse().find((x) => !x.classList.contains('hidden'));
+      if (b) b.focus();
+    }, 450);
+  }
+  let focusedKey = null;
+  function firstFocus(key) {
+    if (focusedKey === key) return false;
+    focusedKey = key;
+    return true;
+  }
+
+  function buildShowdown(snap, g, sd, animate) {
+    const name = (id) => (g.players.find((p) => p.id === id) || { name: '?' }).name;
+    const stamp = $('sdStamp');
+    stamp.textContent = sd.cut ? 'Cut!' : 'Lakdi!';
+    stamp.classList.toggle('cut', sd.cut);
+    stamp.style.animation = 'none';
+    void stamp.offsetWidth;
+    stamp.style.animation = animate ? '' : 'none';
+    const caller = sd.callerId === snap.you.id ? 'You' : sd.callerName;
+    if (sd.cut) {
+      const cutter = sd.cutterIds.map((id) => (id === snap.you.id ? 'you' : name(id))).join(' and ');
+      $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal}, but ${cutter} cut with ${sd.cutTotal}. ${caller === 'You' ? 'You take' : `${sd.callerName} takes`} ${sd.callerTotal} + 50.`;
+    } else {
+      $('sdSub').textContent = `${caller} called Lakdi with ${sd.callerTotal} and had the lowest hand. Everyone else adds their total.`;
+    }
+    const order = sd.rows.slice().sort((a, b) => rank(a) - rank(b) || a.total - b.total);
+    function rank(r) {
+      return r.role === 'caller-win' || r.role === 'caller-cut' ? 0 : r.role === 'cutter' ? 1 : 2;
+    }
+    $('sdRows').innerHTML = order
+      .map((r, k) => {
+        const win = r.role === 'caller-win' || r.role === 'cutter';
+        const lose = r.role === 'caller-cut';
+        const role = { 'caller-win': 'Called Lakdi and won', 'caller-cut': 'Called Lakdi, got cut', cutter: 'Cut', player: '' }[r.role];
+        const cards = r.hand.map((c, j) => cardHTML(c, 'mini', animate ? `--d:${(k * 0.08 + j * 0.06).toFixed(2)}s` : 'animation:none')).join('');
+        return `<div class="sd-row${win ? ' win' : ''}${lose ? ' lose' : ''}">
+          <div class="sd-name"><b>${esc(r.name)}${r.id === snap.you.id ? ' (you)' : ''}</b><span class="role">${role}</span></div>
+          <div class="sd-cards">${cards}</div>
+          <div class="sd-total"><small>Hand</small><b>${r.total}</b></div>
+          <div class="sd-pts"><small>This round</small><b>+${r.points}</b>${r.penalty ? `<span class="penalty">+${r.penalty}</span>` : ''}</div>
+          <div class="sd-score"><small>Score</small><b data-from="${r.scoreBefore}" data-to="${r.scoreAfter}">${animate ? r.scoreBefore : r.scoreAfter}</b></div>
+        </div>`;
+      })
+      .join('');
+    app.lastDelta = Object.fromEntries(sd.rows.map((r) => [r.id, r.points]));
+    if (animate) countUp();
+
+    const fin = $('sdFinal');
+    if (g.phase === 'gameover') {
+      const winners = g.winnerIds.map((id) => (id === snap.you.id ? 'You' : name(id)));
+      const best = Math.min(...g.players.map((p) => p.score));
+      const youWon = g.winnerIds.includes(snap.you.id);
+      const standings = g.players
+        .slice()
+        .sort((a, b) => a.score - b.score)
+        .map((p, i) => `<li class="${g.winnerIds.includes(p.id) ? 'lead' : ''}${p.id === snap.you.id ? ' me' : ''}"><span class="n">${i + 1}. ${esc(p.name)}</span><span class="s">${p.score}</span></li>`)
+        .join('');
+      fin.innerHTML = `<h3>${youWon ? 'You win!' : 'Game over'}</h3><p>${esc(winners.join(' and '))} ${winners.length > 1 || winners[0] === 'You' ? 'finish' : 'finishes'} with the lowest score, ${best} points.</p><ol class="slist">${standings}</ol>`;
+      fin.classList.remove('hidden');
+    } else fin.classList.add('hidden');
+  }
+
+  function countUp() {
+    const els = [...document.querySelectorAll('#sdRows .sd-score b')];
+    const t0 = performance.now() + 500;
+    const dur = 900;
+    function frame(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      const e = 1 - Math.pow(1 - k, 3);
+      for (const el of els) {
+        const a = Number(el.dataset.from);
+        const b = Number(el.dataset.to);
+        el.textContent = Math.round(a + (b - a) * e);
+      }
+      if (k < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- clocks (every frame) ---------- */
+  function tick(once) {
+    if (!once) requestAnimationFrame(() => tick(false));
+    if (app.screen !== 'table' || !app.snap || !app.snap.game) return;
+    const g = app.snap.game;
+    const now = performance.now();
+    let frac = null;
+    let secs = null;
+    if (app.deadline) {
+      const rem = Math.max(0, app.deadline - now);
+      frac = rem / app.deadlineTotal;
+      secs = Math.ceil(rem / 1000);
+    }
+    const offset = frac == null ? 0 : (100 * (1 - frac)).toFixed(1);
+    const low = secs != null && secs <= 5;
+    const seatRing = document.querySelector('.seat.active .ring');
+    if (seatRing) {
+      seatRing.querySelector('circle').style.strokeDashoffset = offset;
+      seatRing.classList.toggle('low', low);
+    }
+    const mine = !!myTurnInfo() && secs != null;
+    const clock = $('myClock');
+    clock.classList.toggle('hidden', !mine);
+    if (mine) {
+      clock.querySelector('.live').style.strokeDashoffset = offset;
+      clock.querySelector('.ring').classList.toggle('low', low);
+      const txt = String(secs);
+      if ($('myClockText').textContent !== txt) $('myClockText').textContent = txt;
+      if (g.turn && g.turn.step === 'after_draw') {
+        const label = `End turn (${secs}) <kbd>E</kbd>`;
+        if ($('aEnd').innerHTML !== label) $('aEnd').innerHTML = label;
+      }
+    }
+    if (app.nextAt && g.phase === 'showdown') {
+      const s = Math.max(0, Math.ceil((app.nextAt - now) / 1000));
+      const base = $('sdWait').dataset.base || '';
+      const txt = `${base} Next round in ${s}s.`.trim();
+      if ($('sdWait').textContent !== txt) $('sdWait').textContent = txt;
+    }
+  }
+  requestAnimationFrame(() => tick(false));
+
+  /* ================= misc wiring ================= */
+  document.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-open]');
+    if (open) {
+      $(open.dataset.open).classList.remove('hidden');
+      const c = $(open.dataset.open).querySelector('[data-close]');
+      if (c) c.focus();
+    }
+    if (e.target.closest('[data-close]') || e.target.classList.contains('modal')) {
+      const m = e.target.closest('.modal');
+      if (m && m.id !== 'sdModal' && m.id !== 'confirmModal') m.classList.add('hidden');
+    }
+  });
+  $('btnScores').onclick = () => {
+    const open = $('scorePanel').classList.toggle('open');
+    $('btnScores').setAttribute('aria-expanded', String(open));
+  };
+  $('tbMode').onclick = () => app.snap && app.snap.mode === 'online' && copyText(app.snap.code, 'Room code copied');
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('rulesModal').classList.add('hidden');
+      $('scorePanel').classList.remove('open');
+      return;
+    }
+    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (app.screen !== 'table' || !$('rulesModal').classList.contains('hidden') || !$('confirmModal').classList.contains('hidden')) return;
+    const t = myTurnInfo();
+    if (!t) return;
+    const k = e.key.toLowerCase();
+    if ((k === 'enter' || k === ' ') && e.target.closest('button')) return; // the focused button handles it
+    if (k === '1' || k === '2' || k === '3') {
+      const hand = sortHand(t.g.hand);
+      const c = hand[Number(k) - 1];
+      if (c) toggleSelect(c.id);
+    } else if (k === 'd' && !$('aDiscard').disabled) doDiscard();
+    else if (k === 's' && !$('aStock').disabled) doDraw('stock');
+    else if (k === 'f' && !$('aPile').disabled) doDraw('discard');
+    else if (k === 'l' && !$('aLakdi').disabled) doLakdi();
+    else if ((k === 'e' || k === 'enter') && t.step === 'after_draw') {
+      e.preventDefault();
+      doEnd();
+    }
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (app.session && app.session.kind === 'local' && app.snap && app.snap.game.phase === 'playing') {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  /* ================= start ================= */
+  (function init() {
+    const fan = [
+      { rank: 'A', suit: 'S' },
+      { rank: '2', suit: 'H' },
+      { rank: '3', suit: 'D' },
+    ];
+    $('fan').innerHTML = fan.map((c) => cardHTML(c, 'simple')).join('');
+    $('nameInput').value = store.get('lakdi.name', '');
+    const cpu = store.get('lakdi.cpu', null);
+    if (cpu) {
+      $('cpuLevel').value = cpu.level;
+      $('cpuEnd').value = String(cpu.end);
+      $('cpuTimer').value = String(cpu.timer);
+    }
+    renderCpuCount();
+    const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (room) {
+      $('codeInput').value = room;
+      showHomeMsg(`Type your name and press Join room to join ${room}.`);
+    }
+    if (!SAME_ORIGIN) $('serverNote').textContent = `Online games run on ${SERVER_URL.replace(/^https?:\/\//, '')}`;
+    if (store.sget('lakdi.room')) showHomeMsg('Reconnecting to your room…');
+    $('nameInput').focus();
+    net.ensure(); // start connecting now so the server is awake by the time it's needed
+    window.__lakdi = { app, net }; // handy for debugging in the console
+  })();
+})();
+</script>
+</body>
 </html>
